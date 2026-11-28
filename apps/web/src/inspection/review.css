@@ -116,3 +116,9 @@
   .ireport .rorder p { margin: 2px 0; }
   .ireport .rnote { margin-top: 12px; font-weight: 600; }
 }
+
+/* the agent chain's summary of the newest photo (O2), under the urgent banner */
+.isummary { padding: 10px 18px; border-bottom: 1px solid var(--line); background: rgba(201, 162, 77, 0.08); font-size: 13.5px; line-height: 1.7; }
+.isummary strong { color: var(--gold, #C9A24D); margin-inline-end: 8px; }
+.isummary p { display: inline; margin: 0; }
+.ireport .rsummary { font-size: 11pt; line-height: 1.6; }

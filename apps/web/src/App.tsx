@@ -19,6 +19,8 @@ import ViewsTower from "./hud/ViewsTower";
 import PriorityPanel from "./hud/PriorityPanel";
 import { useSitePriority } from "./state/useSitePriority";
 import TimeBar from "./TimeBar";
+import ForecastCard from "./hud/ForecastCard";
+import { useForecast } from "./state/useForecast";
 import { BUILDING_ID } from "./config";
 import { sensorHealth, useLive } from "./state/useLive";
 import { attentionItems } from "./twin/attention";
@@ -100,15 +102,20 @@ export default function App() {
   // The wall comes from the API; with the API off ("Offline") the map still uses the registry file directly.
   const wall: WallSpec | null = live.building?.walls[0] ?? (registry.walls[0] as WallSpec);
   const sim = live.simulation;
-  // The simulation runs in the background: there is no player on the map, and the Moisture layer shows each zone's
-  // peak in the latest run.
+  // The Moisture layer: the next 7 days through the core (O6) once they are in, with the play bar's hour; before that,
+  // each zone's peak in the latest run.
+  const forecast = useForecast(layer === "moisture");
+  const [forecastHour, setForecastHour] = useState<number | null>(null);
 
   const zoneColors = useMemo(() => {
     if (layer === "damage") return damageZoneColors(live.damageReport?.report ?? null);
     if (layer === "risk") return Object.fromEntries(live.risk.map((r) => [r.zone_id, RISK_COLORS[r.level]]));
-    if (!sim) return {};
-    return Object.fromEntries(Object.keys(sim.zones).map((zone) => [zone, moistureColor(peakMoisture(sim, zone) ?? 0)]));
-  }, [layer, live.risk, live.damageReport, sim]);
+    const run = forecast.baseline ?? sim;
+    if (!run) return {};
+    const at = (zone: string) =>
+      forecast.baseline && forecastHour !== null ? (run.zones[zone]?.[forecastHour] ?? 0) : (peakMoisture(run, zone) ?? 0);
+    return Object.fromEntries(Object.keys(run.zones).map((zone) => [zone, moistureColor(at(zone))]));
+  }, [layer, live.risk, live.damageReport, sim, forecast.baseline, forecastHour]);
 
   // Boxes around the wall areas that need attention: high risk, new or grown defects, moisture alerts.
   const attention = useMemo(() => attentionItems(live.risk, live.detections, live.events), [live.risk, live.detections, live.events]);
@@ -219,6 +226,15 @@ export default function App() {
               )}
             </div>
           </aside>
+        )}
+
+        {layer === "moisture" && (
+          <ForecastCard
+            forecast={forecast}
+            hour={forecastHour}
+            setHour={setForecastHour}
+            zone={selection?.kind === "zone" ? selection.zoneId : null}
+          />
         )}
 
         <TimeBar

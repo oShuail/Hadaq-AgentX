@@ -517,3 +517,25 @@ button.back { display: inline-flex; align-items: center; gap: 6px; padding: 8px 
 .task-not_started { color: var(--muted); border-color: var(--line-strong); }
 .task-partial { color: var(--gold); border-color: var(--gold); }
 .task-done, .task-synced { color: var(--sage); border-color: var(--sage); }
+
+/* O6: "Next 7 days" on the Moisture layer, above the sun clock */
+.forecast-card { position: absolute; z-index: 15; left: 50%; bottom: calc(var(--edge) + 236px); transform: translateX(-50%); width: 500px; max-width: calc(100vw - 24px); padding: 10px 14px; border-radius: 14px; background: var(--tower); color: var(--t-text); font-size: 12px; line-height: 1.5; }
+.forecast-card header { display: flex; align-items: baseline; gap: 8px; }
+.forecast-card header b { color: var(--gold-text); font-size: 13px; }
+.forecast-card header span { color: var(--t-muted); }
+.forecast-card header .link { margin-inline-start: auto; }
+.hud .forecast-card button.link { background: none; border: 0; padding: 0 4px; color: var(--gold-text); cursor: pointer; font-size: 12px; }
+.forecast-card .weather { margin: 4px 0; color: var(--t-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.forecast-card .weather .tag { display: inline-block; padding: 0 6px; border-radius: 6px; border: 1px solid var(--t-line-hi); color: var(--t-text); }
+.forecast-card .weather.forecast .tag, .forecast-card .weather.forecast_cache .tag { border-color: var(--sage); color: #cfe3d4; }
+.forecast-card .weather.replay .tag { border-color: var(--gold-hud); color: var(--gold-text); }
+.forecast-card .weather.synthetic .tag, .forecast-card .weather.java .tag { border-color: var(--rose); color: #f0d0d0; }
+.forecast-card .play { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.forecast-card .play input[type="range"] { flex: 1; accent-color: var(--gold-hud); padding: 0; border: 0; background: none; }
+.forecast-card .play .when { min-width: 120px; text-align: end; color: var(--t-muted); }
+.forecast-card table.whatif { width: 100%; border-collapse: collapse; margin: 4px 0; }
+.forecast-card .whatif th, .forecast-card .whatif td { padding: 2px 6px; text-align: start; border-bottom: 1px solid var(--t-line-hi); }
+.forecast-card .whatif th { color: var(--t-muted); font-weight: 500; }
+.forecast-card .verdict { margin: 4px 0 2px; color: var(--t-text); }
+.forecast-card .coupled, .forecast-card .assumed { margin: 2px 0 0; color: var(--t-muted); font-size: 11px; }
+.forecast-card .err { color: #f0d0d0; }

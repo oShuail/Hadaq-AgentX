@@ -126,7 +126,14 @@ export interface SimulationResult {
   threshold: number;
   assumptions: string[];
   weather_source: string;
+  // Extras from the simulation service (B3, :8200); absent when the core's Java model ran.
+  first_critical_hour?: Record<string, number | null>;
+  coupling?: { finding_id: string | null; zone_id: string; damage_type: string; severity: number; effect: string; why_en: string; why_ar: string }[];
+  weather_provenance?: "forecast" | "forecast_cache" | "replay" | "synthetic";
 }
+
+/** v1 WeatherSpec. "forecast" (the next days, B3) is answered by the simulation service. */
+export type WeatherMode = "replay" | "synthetic_storm" | "forecast";
 
 export interface RiskScore {
   risk_id: string;

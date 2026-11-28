@@ -3,6 +3,8 @@
 - fetch_hourly(): real hourly history from the Open-Meteo archive (ERA5 reanalysis, provenance "measured")
 - find_wettest_days(): pick a real past storm for the replay
 - synthetic_storm(): an artificial storm for tests and offline demos (provenance "synthetic")
+- forecast_with_fallbacks(): the next 7 days from the Open-Meteo forecast (B3). Never fails offline: the last cached
+  forecast, then the real demo storm (cached ERA5), then a synthetic storm. The provenance says which one ran.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ import httpx
 from hadaq_schemas import WeatherSpec
 
 OPEN_METEO_ARCHIVE = "https://archive-api.open-meteo.com/v1/archive"
+OPEN_METEO_FORECAST = "https://api.open-meteo.com/v1/forecast"
 HOURLY_VARS = "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m"
 RIYADH_TZ = timezone(timedelta(hours=3))
 CACHE_DIR = Path(os.getenv("HADAQ_WEATHER_CACHE", "./data/weather_cache"))
@@ -129,8 +132,91 @@ def synthetic_storm(
     return out
 
 
+def _hours_from_open_meteo(hourly: dict) -> list[WeatherHour]:
+    return [
+        WeatherHour(
+            time=datetime.fromisoformat(stamp).replace(tzinfo=RIYADH_TZ),
+            rain_mm=float(hourly["precipitation"][i] or 0.0),
+            wind_ms=float(hourly["wind_speed_10m"][i] or 0.0),
+            wind_dir_deg=float(hourly["wind_direction_10m"][i] or 0.0),
+            temp_c=float(hourly["temperature_2m"][i] or 20.0),
+            rh=float(hourly["relative_humidity_2m"][i] or 30.0),
+        )
+        for i, stamp in enumerate(hourly["time"])
+    ]
+
+
+def fetch_forecast(lat: float, lon: float, hours: int = 168, timeout: float = 10.0) -> list[WeatherHour]:
+    """The next `hours` (up to 7 days) from the Open-Meteo forecast, starting at the current hour. Riyadh time."""
+    params = {
+        "latitude": lat,
+        "longitude": lon,
+        "hourly": HOURLY_VARS,
+        "forecast_days": min(16, max(1, math.ceil(hours / 24) + 1)),
+        "wind_speed_unit": "ms",
+        "timezone": "Asia/Riyadh",
+    }
+    response = httpx.get(OPEN_METEO_FORECAST, params=params, timeout=timeout)
+    response.raise_for_status()
+    now = datetime.now(RIYADH_TZ).replace(minute=0, second=0, microsecond=0)
+    upcoming = [h for h in _hours_from_open_meteo(response.json()["hourly"]) if h.time >= now]
+    return upcoming[:hours]
+
+
+def _forecast_cache(lat: float, lon: float) -> Path:
+    return CACHE_DIR / f"forecast_{lat:.4f}_{lon:.4f}.json"
+
+
+def forecast_with_fallbacks(lat: float, lon: float, hours: int = 168, storm_date: str | None = None
+                            ) -> tuple[list[WeatherHour], str, str]:
+    """(hours, source, provenance). provenance: forecast | forecast_cache | replay | synthetic. Never raises offline."""
+    path = _forecast_cache(lat, lon)
+    try:
+        fetched = fetch_forecast(lat, lon, hours)
+        if len(fetched) < 6:
+            raise ValueError("the forecast came back too short")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(RIYADH_TZ).isoformat(timespec="minutes")
+        path.write_text(json.dumps({"fetched_at": stamp, "hours": [{**asdict(h), "time": h.time.isoformat()} for h in fetched]}),
+                        encoding="utf-8")
+        return fetched, f"Open-Meteo forecast, next {len(fetched)} h from {stamp}, {lat},{lon}", "forecast"
+    except (httpx.HTTPError, ValueError, KeyError, OSError):
+        pass
+    if path.exists():
+        cached = json.loads(path.read_text(encoding="utf-8"))
+        rows = [WeatherHour(**{**r, "time": datetime.fromisoformat(r["time"])}) for r in cached["hours"]][:hours]
+        return rows, f"Open-Meteo forecast fetched {cached['fetched_at']} (cached, offline), {lat},{lon}", "forecast_cache"
+    if storm_date:
+        try:
+            day = date.fromisoformat(storm_date)
+            replay = fetch_hourly_cached(lat, lon, day, day + timedelta(days=max(1, math.ceil(hours / 24)) - 1))[:hours]
+            if replay:
+                return replay, f"Open-Meteo archive (ERA5), {storm_date}: the real storm, used because the forecast was unreachable", "replay"
+        except (httpx.HTTPError, ValueError, KeyError, OSError):
+            pass
+    storm = synthetic_storm(hours=hours)
+    return storm, "synthetic storm (no forecast, no cache, no stored storm: offline)", "synthetic"
+
+
+def resolve_weather(spec: WeatherSpec, lat: float, lon: float, storm_date: str | None = None
+                    ) -> tuple[list[WeatherHour], str, str]:
+    """Like weather_for_spec, plus the provenance of the weather: forecast | forecast_cache | replay | synthetic."""
+    if spec.mode == "forecast":
+        hours, source, provenance = forecast_with_fallbacks(lat, lon, spec.hours, storm_date)
+        if spec.rain_multiplier != 1.0:
+            for hour in hours:
+                hour.rain_mm *= spec.rain_multiplier
+            source += f", rain x{spec.rain_multiplier}"
+        return hours, source, provenance
+    hours, source = weather_for_spec(spec, lat, lon)
+    return hours, source, "replay" if spec.mode == "replay" else "synthetic"
+
+
 def weather_for_spec(spec: WeatherSpec, lat: float, lon: float) -> tuple[list[WeatherHour], str]:
     """Turn a WeatherSpec into hourly weather. Returns (hours, source description)."""
+    if spec.mode == "forecast":
+        hours, source, _ = forecast_with_fallbacks(lat, lon, spec.hours)
+        return hours, source
     if spec.mode == "replay":
         if not spec.date:
             raise ValueError("WeatherSpec.date is required for replay")

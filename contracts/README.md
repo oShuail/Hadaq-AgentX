@@ -214,7 +214,10 @@ Every request carries `X-Hadaq-User: surveyor | conservator | site_manager` (hac
 
 | Method | Path | Caller | Body | Returns |
 | --- | --- | --- | --- | --- |
-| POST | `/sim/run` | Core API | wall, approved findings, scenario, weather mode | `SimulationResult` plus the first hour each zone crosses critical |
+| GET | `/sim/health` | Anyone | | `{"status": "ok", "engine": "bucket_v1"}` |
+| POST | `/sim/run` | Core API | `run_id`, `building_id`, `wall` (WallInfo), `scenario`, `weather` (WeatherSpec), `approved_findings`, `requested_by` | `SimulationResult` plus `first_critical_hour` (zone -> first hour at or above critical, or null), `coupling` (findings that changed their zone, ASSUMED effects) and `weather_provenance` (`forecast`, `forecast_cache`, `replay`, `synthetic`) |
+
+WeatherSpec `mode`: `replay` (a real past storm, ERA5), `synthetic_storm`, or `forecast` (the next `hours`, up to 7 days, from the Open-Meteo forecast). A forecast never fails offline: the last cached forecast, then the real demo storm, then a synthetic storm, and `weather_provenance` says which ran. The core's Java fallback has no forecast: it runs a synthetic storm and says so.
 
 ### Changing v2
 

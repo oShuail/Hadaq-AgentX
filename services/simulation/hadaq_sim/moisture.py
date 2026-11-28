@@ -48,6 +48,22 @@ class WallParams:
     initial_moisture: float = 0.15  # ASSUMED: dry-season starting state
     threshold: float = 0.6  # ASSUMED: moisture fraction we treat as critical
     assumptions: list[str] = field(default_factory=list)
+    # Per-zone multipliers (B3), keyed by (row, col) with R1 = row 1. Set by hadaq_sim.coupling from approved findings.
+    zone_factors: dict[tuple[int, int], "ZoneFactors"] = field(default_factory=dict)
+
+    def deposition(self, row_index: int) -> float:
+        """Rain deposition for a row (0 = base). Any row count: the four ASSUMED values are spread over the height."""
+        fd = self.row_deposition_fd
+        if len(fd) == self.rows:
+            return fd[row_index]
+        if self.rows == 1:
+            return fd[-1]
+        x = row_index / (self.rows - 1) * (len(fd) - 1)
+        lo = min(int(x), len(fd) - 2)
+        return fd[lo] + (fd[lo + 1] - fd[lo]) * (x - lo)
+
+    def factors(self, row_index: int, col_index: int) -> "ZoneFactors":
+        return self.zone_factors.get((row_index + 1, col_index + 1), NO_CHANGE)
 
     def describe(self) -> list[str]:
         return [
@@ -59,6 +75,24 @@ class WallParams:
             "All parameters ASSUMED; not calibrated on At-Turaif adobe.",
             *self.assumptions,
         ]
+
+
+@dataclass(frozen=True)
+class ZoneFactors:
+    """How a zone differs from a sound one. 1.0 = no change. All ASSUMED (see hadaq_sim.coupling)."""
+
+    absorb: float = 1.0  # water the surface takes in per hour
+    incoming: float = 1.0  # rain and runoff reaching the zone (a groove concentrates runoff)
+    capillary: float = 1.0  # uptake from the pool at the foot (base row only)
+    drying: float = 1.0  # how fast the zone dries
+
+
+NO_CHANGE = ZoneFactors()
+
+
+def first_critical_hour(values: list[float], threshold: float) -> int | None:
+    """Index of the first hour at or above the critical moisture, or None."""
+    return next((i for i, v in enumerate(values) if v >= threshold), None)
 
 
 def _vpd_kpa(temp_c: float, rh: float) -> float:
@@ -109,21 +143,23 @@ def run_simulation(
             col_factor = params.edge_col_factor if c in (0, cols - 1) else 1.0
             runoff = 0.0
             for r in range(rows - 1, -1, -1):  # top row first, water runs down
-                incoming = drive * params.row_deposition_fd[r] * col_factor + runoff
+                zf = params.factors(r, c)
+                incoming = drive * params.deposition(r) * col_factor + runoff
                 if r == 0:
                     incoming += params.splash_factor * r_h
-                room = params.absorb_capacity_mm_h * (1.0 - moisture[r][c])
+                incoming *= zf.incoming
+                room = params.absorb_capacity_mm_h * zf.absorb * (1.0 - moisture[r][c])
                 absorbed = min(incoming, room)
                 runoff = incoming - absorbed
                 moisture[r][c] += absorbed / params.storage_mm
                 erosion[r][c] += incoming * math.sqrt(max(hour.wind_ms, 0.1)) * moisture[r][c]
             # Water reaching the ground pools at the foot, then feeds the base row by capillary rise.
             pond[c] = min(params.pond_max_mm, pond[c] + params.catchment_factor * r_h + runoff)
-            uptake = min(pond[c], params.capillary_mm_h * (1.0 - moisture[0][c]))
+            uptake = min(pond[c], params.capillary_mm_h * params.factors(0, c).capillary * (1.0 - moisture[0][c]))
             moisture[0][c] += uptake / params.storage_mm
             pond[c] = max(0.0, pond[c] - uptake - params.pond_drain_mm_h - 0.1 * vpd)
             for r in range(rows):
-                dry = params.drying_rate * vpd * (1 + 0.1 * hour.wind_ms) * moisture[r][c]
+                dry = params.drying_rate * vpd * (1 + 0.1 * hour.wind_ms) * moisture[r][c] * params.factors(r, c).drying
                 moisture[r][c] -= dry * (params.base_drying_factor if r == 0 else 1.0)
                 moisture[r][c] = min(1.0, max(0.0, moisture[r][c]))
         for r in range(rows):

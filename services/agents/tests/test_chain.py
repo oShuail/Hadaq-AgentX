@@ -17,6 +17,7 @@ from pydantic import Field
 
 from hadaq_agents import chain
 from hadaq_agents import knowledge as KB
+from hadaq_agents import treatment_library as TL
 from hadaq_agents import server
 from hadaq_agents import tools as T
 from hadaq_agents.priority import prioritize
@@ -60,7 +61,8 @@ def test_contract_example_gets_dark_stain_urgent_cited_order_and_closing(wall):
     assert order.citation.source and order.citation.section is None
     assert order.status == "draft_needs_field_check" and order.escalation == "urgent" and order.fix_water_source_first
     assert order.steps_ar[0].startswith("اجمع الأدلة قبل اعتماد المعالجة") and "قراءات الرطوبة" in order.steps_ar[0]
-    assert order.materials_ar == KB.types()["base_erosion"]["materials_ar"]  # only what the library says
+    assert order.materials_ar == TL.materials("base_erosion", 3, "ar")  # only what the library says
+    assert all(step in order.steps_ar for step in TL.row("base_erosion", 3)["steps_ar"])
     assert results.summary_ar.endswith(chain.CLOSING_AR)
     assert results.summary_en.endswith(chain.CLOSING_EN)
     assert "R1C4" in results.summary_ar and results.chain == "hadaq_agents.chain@v1; summary: template"
@@ -114,14 +116,16 @@ def test_verifier_rejects_a_work_order_without_a_citation(wall):
     assert check_work_order({**order, "status": "approved"})
 
 
-def test_citation_is_approved_library_only_when_the_authority_document_is_named(monkeypatch):
-    assert chain.citation_for("base_erosion").status == "team_proposal"  # "الهيئة" row, document not named yet
-    assert chain.citation_for("timber_decay").status == "team_proposal"
-    table = copy.deepcopy(KB.load())
-    table["sources"]["heritage_authority"]["document"] = "Crosby, Architectural Conservation (nomination dossier 2009)"
-    monkeypatch.setattr(KB, "load", lambda: table)
+def test_citation_is_approved_library_only_when_a_conservator_confirmed_the_row(monkeypatch):
     cited = chain.citation_for("base_erosion")
-    assert cited.status == "approved_library" and cited.source.startswith("Crosby") and cited.section is None
+    assert cited.status == "team_proposal" and "repair of wall bases" in cited.source and cited.section is None
+    assert chain.citation_for("timber_decay").status == "team_proposal"
+    library = copy.deepcopy(TL.load())
+    for e in library["entries"]:
+        e["confirmed_by"] = "conservator (test)"
+    monkeypatch.setattr(TL, "load", lambda: library)
+    cited = chain.citation_for("base_erosion")
+    assert cited.status == "approved_library" and cited.source.startswith("Anthony Crosby") and cited.section is None
     assert chain.citation_for("timber_decay").status == "team_proposal"  # a team proposal never becomes approved
 
 
@@ -154,7 +158,7 @@ def test_crack_with_a_lookalike_and_a_width_gets_the_width_step(wall):
     crack = raw_finding(damage_type="crack", zone_id="B01-W01-R2C5", severity=2, width_mm=3.0, area_m2=None)
     order = run([crack], wall).work_orders[0]
     assert order.steps_en[0].startswith("Collect the evidence") and "Crack monitoring" in order.steps_en[0]
-    assert KB.treatment("crack", "wide")["step_for_severity_en"] in order.steps_en
+    assert all(step in order.steps_en for step in TL.row("crack", 2)["steps_en"])  # library v2, severity 2
 
 
 def test_no_findings_still_ends_with_the_closing(wall):

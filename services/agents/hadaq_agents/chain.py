@@ -8,8 +8,9 @@ API. Steps, in order:
 3. Look-alike check (lookalikes.json, DGDA Q8). The chain never picks one of the two options.
 4. Priority and escalation (DGDA Q4, Q14) from `hadaq_agents.priority` (B2), with the simulation's 7-day forecast
    crossings when the worker has them (a zone that will cross critical moisture is at least high).
-5. A work order draft per confirmed finding from the treatment library (treatments.json until B1 lands). A finding with
-   a look-alike gets "collect the evidence" as its first step. Every draft needs a field check.
+5. A work order draft per confirmed finding from the treatment library v2 (B1, treatment_library.json: steps for the
+   finding's severity), or the v1 table for a type the library has no row for. A finding with a look-alike gets
+   "collect the evidence" as its first step. Every draft needs a field check.
 6. Verifier: a draft without a citation, or a team proposal cited as approved, is withheld.
 7. Arabic and English summary from a template, ending with "القرار النهائي للمختص". An LLM may reword it (text only,
    never photos); with HADAQ_LLM=mock, or if the LLM fails or changes a number, the template is used and `chain` says so.
@@ -41,6 +42,7 @@ from hadaq_schemas.inspection import (
 
 from hadaq_agents import knowledge as KB
 from hadaq_agents import lookalikes as LA
+from hadaq_agents import treatment_library as TL
 from hadaq_agents.priority import prioritize
 from hadaq_agents.verifier import check_work_order, verify
 
@@ -84,8 +86,10 @@ def mark_change(finding: Finding, previous: list[Finding]) -> None:
 
 
 def citation_for(damage_type: str) -> Citation:
-    """The library row's source. approved_library only when the row is from the authority AND its document is named;
-    the section is never invented."""
+    """The library row's source. Library v2: a category citation, team_proposal until a conservator confirms the row.
+    v1 table: approved_library only when the row is from the authority AND its document is named. Never a section."""
+    if TL.entry(damage_type):
+        return TL.citation(damage_type)
     entry = KB.types()[damage_type]
     source = KB.load()["sources"][entry["source"]]
     document = source.get("document")
@@ -108,9 +112,59 @@ def _evidence_steps(pair: dict[str, Any]) -> tuple[list[str], list[str]]:
     return ar, en
 
 
-def work_order_for(finding: Finding) -> WorkOrderDraft | None:
-    """A draft from the treatment library for one confirmed finding, or None when the library has no row for it."""
+def library_source(kind: str) -> str:
+    """What the verifier compares the citation with: the row's own status."""
+    if TL.entry(kind):
+        return "team_proposal" if TL.status(kind) == "team_proposal" else "approved"
+    return KB.types()[kind]["source"]
+
+
+def _work_order_v2(finding: Finding) -> WorkOrderDraft:
+    """Library v2: the steps for the finding's severity (a structural crack width counts as severe)."""
     kind = finding.effective_type
+    severity = finding.effective_severity
+    if kind == "crack" and KB.crack_severity(finding.width_mm) == "structural":
+        severity = 3
+    r = TL.row(kind, severity)
+    flags = {
+        "zone_id": finding.zone_id,
+        "refer_to_engineer": r["refer_to_engineer"] or (kind == "crack" and finding.change == "grown"),
+        "fix_moisture_source_first": r["fix_water_source_first"],
+        "test_on_small_area_first": r["test_on_small_area_first"],
+    }
+    steps_ar: list[str] = []
+    steps_en: list[str] = []
+    pair = LA.match(kind, finding.zone_id)
+    if pair:
+        ar, en = _evidence_steps(pair)
+        steps_ar += ar
+        steps_en += en
+    first = KB.first_steps([flags])
+    steps_ar += first["ar"] + r["steps_ar"]
+    steps_en += first["en"] + r["steps_en"]
+    return WorkOrderDraft(
+        inspection_id=finding.inspection_id,
+        finding_ids=[finding.finding_id],
+        location=WorkOrderLocation(building_id=finding.building_id, wall_id=finding.wall_id, zone_ids=[finding.zone_id],
+                                   box_wall_m=finding.box_wall_m),
+        treatment_id=kind,
+        steps_ar=list(dict.fromkeys(steps_ar)),
+        steps_en=list(dict.fromkeys(steps_en)),
+        materials_ar=TL.materials(kind, severity, "ar"),
+        materials_en=TL.materials(kind, severity, "en"),
+        tools_ar=TL.tools(kind, "ar"),
+        tools_en=TL.tools(kind, "en"),
+        fix_water_source_first=r["fix_water_source_first"],
+        citation=TL.citation(kind),
+        escalation=finding.priority.escalation,
+    )
+
+
+def work_order_for(finding: Finding) -> WorkOrderDraft | None:
+    """A draft from the treatment library for one confirmed finding, or None when no library has a row for it."""
+    kind = finding.effective_type
+    if finding.priority is not None and TL.entry(kind):
+        return _work_order_v2(finding)
     entry = KB.types().get(kind)
     if entry is None or finding.priority is None:
         return None
@@ -263,7 +317,7 @@ def run_chain(
         if order is None:
             withheld.append(f"{f.finding_id}: no library row for {f.effective_type}")
             continue
-        problems = check_work_order(order, KB.types()[order.treatment_id]["source"])
+        problems = check_work_order(order, library_source(order.treatment_id))
         if problems:
             withheld.append(f"{f.finding_id}: " + ", ".join(problems))
             continue

@@ -7,6 +7,7 @@ MockDetector    no model: fake but deterministic detections so the whole pipelin
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,7 +15,10 @@ from pathlib import Path
 from hadaq_vision.demo_frames import STATIC_DAMAGE
 from hadaq_vision.demo_frames import WALL_BBOX as DEMO_WALL_BBOX
 
-CLASSES = ["crack", "erosion", "plaster_loss", "moisture_stain", "missing_material"]
+CLASSES = ["crack", "erosion", "plaster_loss", "moisture_stain", "missing_material"]  # the mock's old classes (A3 maps them)
+# The DGDA glossary ids (contract v2): what the fine-tuned model is trained on (A1, A2).
+GLOSSARY_CLASSES = ["plaster_loss", "crack", "base_erosion", "rain_grooves", "salt_efflorescence", "voids_burrows"]
+THRESHOLDS_FILE = Path(__file__).resolve().parents[1] / "thresholds.json"  # services/vision/thresholds.json (A2 step 4)
 
 
 @dataclass
@@ -26,31 +30,46 @@ class RawDetection:
     length_px: float | None = None
 
 
+def load_thresholds(path: Path | str | None = None) -> dict[str, float]:
+    """Per-class confidence thresholds picked on the valid split (hadaq_vision.thresholds); empty when not made yet."""
+    p = Path(path) if path else THRESHOLDS_FILE
+    return {k: float(v) for k, v in json.loads(p.read_text(encoding="utf-8")).items()} if p.exists() else {}
+
+
+def keep(name: str, score: float, threshold: float, per_class: dict[str, float]) -> bool:
+    """A detection is kept when it is a damage class and clears its class threshold (or the default one)."""
+    return name in GLOSSARY_CLASSES + CLASSES and score >= per_class.get(name, threshold)
+
+
 class RfdetrDetector:
-    name = "rfdetr-seg-medium"
     synthetic = False
 
-    def __init__(self, checkpoint: str | None = None, threshold: float = 0.4) -> None:
+    def __init__(self, checkpoint: str | None = None, threshold: float = 0.4,
+                 thresholds_file: Path | str | None = None) -> None:
         import rfdetr  # heavy import, only when the real model is used
 
         self.model = rfdetr.from_checkpoint(checkpoint) if checkpoint else rfdetr.RFDETRSegMedium()
+        self.name = f"rfdetr-seg@{Path(checkpoint).parent.name}" if checkpoint else "rfdetr-seg-medium"
         self.threshold = threshold
+        self.per_class = load_thresholds(thresholds_file)
         names = getattr(self.model, "class_names", None)
-        self.class_names = list(names.values()) if isinstance(names, dict) else list(names or CLASSES)
+        self.class_names = list(names.values()) if isinstance(names, dict) else list(names or GLOSSARY_CLASSES)
 
     def detect(self, image_path: Path) -> list[RawDetection]:
-        detections = self.model.predict(str(image_path), threshold=self.threshold)
+        floor = min([self.threshold, *self.per_class.values()])
+        detections = self.model.predict(str(image_path), threshold=floor)
         out: list[RawDetection] = []
         for i in range(len(detections)):
             class_id = int(detections.class_id[i])
             name = self.class_names[class_id] if class_id < len(self.class_names) else str(class_id)
             name = name.lower().replace(" ", "_")
-            if name not in CLASSES:
+            score = float(detections.confidence[i])
+            if not keep(name, score, self.threshold, self.per_class):
                 continue  # pretrained COCO classes (person, car...) are not wall defects
             x0, y0, x1, y1 = (float(v) for v in detections.xyxy[i])
             mask = detections.mask[i] if getattr(detections, "mask", None) is not None else None
             area = float(mask.sum()) if mask is not None else (x1 - x0) * (y1 - y0)
-            out.append(RawDetection(name, float(detections.confidence[i]), [x0, y0, x1, y1], area, max(x1 - x0, y1 - y0)))
+            out.append(RawDetection(name, score, [x0, y0, x1, y1], area, max(x1 - x0, y1 - y0)))
         return out
 
 

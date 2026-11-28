@@ -21,6 +21,7 @@ import { useSitePriority } from "./state/useSitePriority";
 import TimeBar from "./TimeBar";
 import ForecastCard from "./hud/ForecastCard";
 import { useForecast } from "./state/useForecast";
+import { useSurveyWall } from "./state/useSurveyWall";
 import { BUILDING_ID } from "./config";
 import { sensorHealth, useLive } from "./state/useLive";
 import { attentionItems } from "./twin/attention";
@@ -58,6 +59,8 @@ export default function App() {
   const demo = useSensorDemo(BUILDING_ID, live.readings);
   // the site manager's ranking from the core API (T3): the Priority tab and the tint of the twin buildings on the map
   const priority = useSitePriority();
+  // the newest survey photo and its finding marks on the 3D wall (O5)
+  const survey = useSurveyWall(BUILDING_ID);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [fly, setFly] = useState<{ target: FlyTarget; nonce: number }>({ target: "turaif", nonce: 0 });
   const [view, setView] = useState<ViewId | null>("turaif");
@@ -178,6 +181,8 @@ export default function App() {
           selectedZone={selection?.kind === "zone" ? selection.zoneId : null}
           fly={fly}
           escalations={priority.escalations}
+          survey={survey}
+          onOpenInspection={openInspection}
           time={time}
           layers={layers}
           onSelect={select}

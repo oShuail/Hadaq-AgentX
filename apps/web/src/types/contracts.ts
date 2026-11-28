@@ -19,6 +19,7 @@ export interface WallSpec {
   name: string;
   azimuth_deg: number;
   height_m: number;
+  width_m?: number; // in contracts/building_b01.json since v2 (derived from base_line)
   rows: number;
   cols: number;
   base_line: { start: { lon: number; lat: number }; end: { lon: number; lat: number } };

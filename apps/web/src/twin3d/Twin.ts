@@ -19,6 +19,7 @@ import type { Escalation, WallSpec } from "../types/contracts";
 import { type BuildingLayer, buildBuildings } from "./buildings";
 import type { AttentionItem } from "../twin/WallZones";
 import { type Callout, type FocusPlacement, WallOverlay, focusPlacement, loadFocusModel } from "./focus";
+import { type SurveyPhoto, SurveyWall } from "./surveyWalls";
 import { type InfraLayer, buildInfra } from "./infra";
 import { LabelLayer } from "./labels";
 import { turaifInfill } from "./infill";
@@ -35,7 +36,7 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 export type LayerId =
   | "terrain" | "context" | "buildings" | "palms" | "roads" | "parking" | "water" | "walls"
-  | "lanterns" | "streetlights" | "visitors" | "helipads" | "labels" | "twin";
+  | "lanterns" | "streetlights" | "visitors" | "helipads" | "labels" | "twin" | "survey";
 
 export const ALL_LAYERS: { id: LayerId; label: string }[] = [
   { id: "terrain", label: "Terrain and imagery" },
@@ -50,6 +51,7 @@ export const ALL_LAYERS: { id: LayerId; label: string }[] = [
   { id: "streetlights", label: "Street lights" },
   { id: "visitors", label: "Visitors (simulated)" },
   { id: "helipads", label: "Helipads" },
+  { id: "survey", label: "Survey photos" },
   { id: "labels", label: "Labels" },
   { id: "twin", label: "Hadaq wall zones" },
 ];
@@ -88,6 +90,7 @@ export interface TwinCallbacks {
   onSelect: (selection: TwinSelection | null) => void;
   onStats: (stats: TwinStats) => void;
   onCoordinate: (lon: number, lat: number, height: number) => void;
+  onOpenInspection?: (inspectionId: string) => void; // a click on a survey mark on the 3D wall (O5)
 }
 
 interface Pose {
@@ -155,6 +158,8 @@ export class Twin {
   private walkers: WalkerLayer | null = null;
   private labels = new LabelLayer();
   private overlay: WallOverlay | null = null;
+  private surveyWall: SurveyWall | null = null;
+  private pendingSurvey: SurveyPhoto | null = null;
   private focusModel: THREE.Group | null = null;
   private place: FocusPlacement | null = null;
   private heritageRings: number[][] = [];
@@ -362,6 +367,10 @@ export class Twin {
       this.overlay.setCallouts(this.pendingCallouts, (zoneId) => this.cb.onSelect({ kind: "zone", zoneId }));
       this.overlay.setVisible(this.wantZones);
       this.overlay.setResolution(this.container.clientWidth, this.container.clientHeight);
+      // O5: the newest rectified survey photo on the facade, with its finding marks
+      this.surveyWall = new SurveyWall(wall, this.place, (id) => this.cb.onOpenInspection?.(id));
+      this.scene.add(this.surveyWall.group);
+      this.surveyWall.set(this.pendingSurvey);
       this.labels.add({
         text: FOCUS_TWIN.ar ? `${FOCUS_TWIN.name} · ${FOCUS_TWIN.ar}` : FOCUS_TWIN.name,
         sub: `${buildingId} live twin: sensors, camera, agent`,
@@ -399,6 +408,7 @@ export class Twin {
       ["helipads", [helipads]],
       ["labels", []],
       ["twin", this.overlay ? [this.overlay.attentionGroup] : []],
+      ["survey", []],
     ]);
     for (const { id } of ALL_LAYERS) this.setLayer(id, this.layerState[id] ?? true);
 
@@ -599,6 +609,7 @@ export class Twin {
     const visible = requested && !DISABLED_LAYERS.has(id);
     this.layerState[id] = visible;
     if (id === "labels") this.labels.enabled = visible;
+    if (id === "survey") this.surveyWall?.setVisible(visible);
     for (const o of this.groups.get(id) ?? []) o.visible = visible;
   }
 
@@ -620,6 +631,13 @@ export class Twin {
   }
   setAttention(items: AttentionItem[]) {
     this.overlay?.setAttention(items);
+  }
+
+  /** The newest survey photo and its finding marks on the focus building's wall (O5). */
+  setSurvey(photo: SurveyPhoto | null) {
+    this.pendingSurvey = photo;
+    this.surveyWall?.set(photo);
+    this.surveyWall?.setVisible(this.layerState.survey ?? true);
   }
 
   /** Worst open escalation per twin building (core API site priority): a tinted patch on the ground under it. */

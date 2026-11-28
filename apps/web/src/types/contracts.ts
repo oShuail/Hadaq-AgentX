@@ -167,7 +167,9 @@ export type LiveMessage =
   | { channel: "finding"; data: { capture_id: string; inspection_id: string; count: number; urgent: boolean } }
   | { channel: "review"; data: { finding_id: string; inspection_id: string; review: Review } }
   | { channel: "work_order"; data: WorkOrderDraft }
-  | { channel: "inspection"; data: { inspection_id: string; status: InspectionStatus } };
+  | { channel: "inspection"; data: { inspection_id: string; status: InspectionStatus } }
+  | { channel: "approval"; data: ApprovalRequest | { approval_id?: string; deleted?: boolean; reset?: boolean } }
+  | { channel: "notification"; data: HadaqNotification };
 
 // ---------------------------------------------------------------- v2: inspections
 // Mirror of packages/hadaq_schemas/hadaq_schemas/inspection.py. Spec: contracts/README.md "v2".
@@ -429,6 +431,85 @@ export interface SitePriorityRow {
   open_findings: Partial<Record<Escalation, number>>;
   top_reason_ar: string | null;
   last_survey_at: string | null;
+}
+
+// ---------------------------------------------------------------- v2: human in the loop (contracts/approval_policy.json)
+
+/** The two people who approve the agent's actions: the conservation engineer and the site manager. */
+export type ApproverRole = "conservator" | "site_manager";
+export type ApprovalStatus = "auto_done" | "pending" | "approved" | "rejected";
+
+export interface PolicyAction {
+  id: string;
+  en: string;
+  ar: string;
+  approvers: ApproverRole[]; // in order; empty = runs on its own
+  notify: ApproverRole[];
+  decide_on?: "review_page";
+  why_en: string;
+  why_ar: string;
+  source: string; // DGDA Q&A question numbers
+}
+
+export interface ApprovalPolicy {
+  version: number;
+  about_en: string;
+  about_ar: string;
+  roles: Record<ApproverRole, { en: string; ar: string; duty_en: string; duty_ar: string }>;
+  actions: PolicyAction[];
+}
+
+export interface ApprovalDecision {
+  role: ApproverRole;
+  decision: "approved" | "rejected";
+  note: string | null;
+  at: string;
+}
+
+export interface ApprovalRequest {
+  approval_id: string;
+  action_id: string;
+  status: ApprovalStatus;
+  building_id: string;
+  wall_id: string | null;
+  zone_ids: string[];
+  escalation: Escalation | null;
+  title_en: string;
+  title_ar: string;
+  detail_en: string | null;
+  detail_ar: string | null;
+  approvers: ApproverRole[];
+  step: number;
+  next_approver: ApproverRole | null;
+  decisions: ApprovalDecision[];
+  link: string | null;
+  inspection_id: string | null;
+  capture_id: string | null;
+  finding_ids: string[];
+  event_id: string | null;
+  run_id: string | null;
+  created_at: string;
+  decided_at: string | null;
+}
+
+export interface DecisionRequest {
+  decision: "approved" | "rejected";
+  note?: string | null;
+}
+
+/** contracts v2 Notification (named so it does not clash with the browser's Notification). */
+export interface HadaqNotification {
+  notification_id: string;
+  role: ApproverRole;
+  approval_id: string | null;
+  level: "info" | "action" | "urgent";
+  title_en: string;
+  title_ar: string;
+  body_en: string | null;
+  body_ar: string | null;
+  link: string | null;
+  created_at: string;
+  read_at: string | null;
 }
 
 /** u, v in wall metres -> [row, col], 1-based (R1 = base, C1 = left end). */

@@ -1,0 +1,108 @@
+{
+  "description": "GET /api/v2/notifications?role=...: what the engineer or the site manager is told. ntf_ + 12 hex.",
+  "properties": {
+    "notification_id": {
+      "title": "Notification Id",
+      "type": "string"
+    },
+    "role": {
+      "enum": [
+        "conservator",
+        "site_manager"
+      ],
+      "title": "Role",
+      "type": "string"
+    },
+    "approval_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Approval Id"
+    },
+    "level": {
+      "enum": [
+        "info",
+        "action",
+        "urgent"
+      ],
+      "title": "Level",
+      "type": "string"
+    },
+    "title_en": {
+      "title": "Title En",
+      "type": "string"
+    },
+    "title_ar": {
+      "title": "Title Ar",
+      "type": "string"
+    },
+    "body_en": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Body En"
+    },
+    "body_ar": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Body Ar"
+    },
+    "link": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Link"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "read_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Read At"
+    }
+  },
+  "required": [
+    "role",
+    "level",
+    "title_en",
+    "title_ar"
+  ],
+  "title": "Notification",
+  "type": "object"
+}

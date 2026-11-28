@@ -30,6 +30,9 @@ public class LiveService {
     public static final String REVIEW = "review";
     public static final String WORK_ORDER = "work_order";
     public static final String INSPECTION = "inspection";
+    // human in the loop (contracts/approval_policy.json)
+    public static final String APPROVAL = "approval";
+    public static final String NOTIFICATION = "notification";
 
     private final JsonMapper jsonMapper;
 

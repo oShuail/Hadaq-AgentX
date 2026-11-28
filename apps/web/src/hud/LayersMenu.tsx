@@ -1,5 +1,5 @@
 // Top-right (owner: Omar): connection status, the "Simulated data" badge and the Layers button with its menu.
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { LangSwitch, useT } from "../i18n";
 import { LAYERS, type LayerId, type TwinStats } from "../twin3d/Twin";
@@ -9,9 +9,10 @@ interface Props {
   layers: Record<LayerId, boolean>;
   setLayer: (id: LayerId, on: boolean) => void;
   stats: TwinStats | null;
+  extra?: ReactNode; // the notification bell, next to the status chips
 }
 
-export default function LayersMenu({ connected, layers, setLayer, stats }: Props) {
+export default function LayersMenu({ connected, layers, setLayer, stats, extra }: Props) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -41,6 +42,7 @@ export default function LayersMenu({ connected, layers, setLayer, stats }: Props
         </span>
         <span className="hud-chip sim">{t("Simulated data", "بيانات محاكاة")}</span>
         <LangSwitch />
+        {extra}
       </div>
       <button className={`layers-btn ${open ? "open" : ""}`} aria-expanded={open} aria-controls="layers-menu" onClick={() => setOpen((o) => !o)}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">

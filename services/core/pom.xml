@@ -123,6 +123,7 @@
                 <targetPath>contracts</targetPath>
                 <includes>
                     <include>building_b01.json</include>
+                    <include>approval_policy.json</include>
                 </includes>
             </resource>
             <resource>

@@ -593,3 +593,60 @@ svg { direction: ltr; }
 .sim-zones .nums { grid-area: nums; color: var(--t-muted); font-size: 11px; }
 .simpanel .assumed { color: var(--t-muted); font-size: 11px; }
 .simpanel .err { color: #f0d0d0; }
+
+/* Approvals tab, bell and toast (hud/ApprovalsPanel.tsx, hud/NotificationBell.tsx) */
+.tab-badge { display: inline-block; min-width: 18px; margin-inline-start: 6px; padding: 0 5px; border-radius: 999px; background: var(--rose, #c07a7a); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.appr { display: grid; gap: 12px; font-size: 12.5px; }
+.appr section { display: grid; gap: 8px; }
+.appr h3 { margin: 0; display: flex; align-items: center; gap: 6px; }
+.appr .count { font-size: 11px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--t-line-hi, rgba(224, 184, 102, 0.4)); }
+.role-switch { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.role-switch button { padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+.role-switch button.on { background: var(--gold-hud, #e0b866); color: #2a1c13; border-color: var(--gold-hud, #e0b866); font-weight: 700; }
+.appr-card { display: grid; gap: 6px; padding: 9px 11px; border-radius: 11px; border: 1px solid var(--t-line-hi, rgba(224, 184, 102, 0.3)); background: rgba(26, 18, 12, 0.55); }
+.appr-card.esc-urgent { border-color: rgba(192, 122, 122, 0.85); background: rgba(192, 122, 122, 0.12); }
+.appr-card.status-approved { border-color: rgba(107, 158, 120, 0.7); }
+.appr-card.status-rejected { opacity: 0.75; }
+.appr-card header { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--t-muted); }
+.appr-card header time { margin-inline-start: auto; }
+.appr-card .act { color: var(--gold-text, #e8cf98); font-weight: 600; }
+.appr-card .title { margin: 0; font-weight: 600; line-height: 1.45; }
+.appr-card p { margin: 0; }
+.appr-card .zones { display: flex; flex-wrap: wrap; gap: 4px; }
+.appr-card .zones span { padding: 0 6px; border-radius: 5px; background: rgba(224, 184, 102, 0.12); font-size: 11px; font-weight: 600; }
+.appr-card .steps { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; font-size: 11.5px; }
+.appr-card .steps li { padding: 2px 8px; border-radius: 999px; border: 1px dashed var(--t-line-hi, rgba(224, 184, 102, 0.4)); }
+.appr-card .steps li.approved { border-style: solid; border-color: #6B9E78; color: #cfe3d4; }
+.appr-card .steps li.rejected { border-style: solid; border-color: #C07A7A; color: #f0d0d0; }
+.appr-card .steps li.turn { border-style: solid; border-color: var(--gold-hud, #e0b866); color: var(--gold-text, #e8cf98); }
+.appr-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.appr-actions input { flex: 1 1 140px; min-width: 0; }
+.appr-actions button.no { border-color: rgba(192, 122, 122, 0.7); color: #f0d0d0; }
+.hud .appr button.link, .hud .bell-pop button.link { background: none; border: 0; padding: 0 4px; color: var(--gold-text); cursor: pointer; font-size: 12px; text-decoration: underline; }
+.appr-group summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.appr-group > .appr-card { margin-top: 6px; }
+.appr-auto { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 11.5px; }
+.appr-auto li { display: grid; gap: 1px; padding: 4px 0; border-bottom: 1px solid var(--t-line-hi, rgba(224, 184, 102, 0.2)); }
+.appr-auto .act { color: var(--t-muted); font-size: 10.5px; }
+.appr-policy { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 6px; }
+.appr-policy th, .appr-policy td { padding: 4px 5px; text-align: start; vertical-align: top; border-bottom: 1px solid var(--t-line-hi, rgba(224, 184, 102, 0.2)); }
+.appr-policy th { color: var(--t-muted); font-weight: 500; }
+.appr-policy .auto-tag { color: #cfe3d4; }
+.appr .err { color: #f0d0d0; }
+.bell-wrap { position: relative; }
+.bell { position: relative; display: inline-grid; place-items: center; width: 32px; height: 28px; padding: 0; border-radius: 999px; border: 1px solid rgba(224, 184, 102, 0.6); background: rgba(26, 18, 12, 0.9); color: var(--t-text, #f4e8d6); cursor: pointer; }
+.bell.has { border-color: var(--rose, #c07a7a); }
+.bell .n { position: absolute; top: -6px; inset-inline-end: -6px; min-width: 17px; padding: 0 4px; border-radius: 999px; background: var(--rose, #c07a7a); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 17px; text-align: center; }
+.bell-pop { position: absolute; z-index: 40; top: calc(100% + 8px); inset-inline-end: 0; width: 340px; max-height: 60vh; overflow-y: auto; padding: 10px 12px; border-radius: 14px; background: rgba(26, 18, 12, 0.97); border: 1px solid var(--t-line-hi, rgba(224, 184, 102, 0.4)); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); display: grid; gap: 8px; color: var(--t-text, #f4e8d6); font-size: 12.5px; }
+.bell-head { display: flex; align-items: center; gap: 6px; }
+.bell-head strong { margin-inline-end: auto; }
+.bell-pop ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.bell-pop li button { width: 100%; display: grid; gap: 2px; text-align: start; padding: 6px 8px; border-radius: 9px; font-size: 12px; }
+.bell-pop li.unread button { border-color: var(--gold-hud, #e0b866); }
+.bell-pop li.lvl-urgent button { border-color: var(--rose, #c07a7a); }
+.bell-pop li time { color: var(--t-muted); font-size: 10.5px; }
+.note-toast { position: fixed; z-index: 60; top: 72px; left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 24px)); display: flex; gap: 6px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: rgba(26, 18, 12, 0.97); border: 1px solid var(--gold-hud, #e0b866); color: #f4e8d6; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); font-size: 12.5px; }
+.note-toast.lvl-urgent { border-color: #C07A7A; background: rgba(70, 30, 30, 0.97); }
+.note-toast .body { flex: 1; display: grid; gap: 3px; text-align: start; background: none; border: 0; color: inherit; cursor: pointer; padding: 0; font: inherit; }
+.note-toast .body span { color: #d9c4a5; font-size: 11.5px; }
+.note-toast .x { background: none; border: 0; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }

@@ -42,6 +42,7 @@ public class InspectionService {
     private final WorkOrderRepository workOrderRepository;
     private final RegistryService registryService;
     private final LiveService liveService;
+    private final ApprovalService approvalService;
 
     // the open inspection a new capture joins (created on the first capture of the wall in that survey)
     public synchronized Inspection openFor(String surveyId, String buildingId, String wallId) {
@@ -132,8 +133,12 @@ public class InspectionService {
 
         Set<String> rejected = findings.stream().filter(f -> f.getReviewStatus() == ReviewStatus.REJECTED)
                 .map(Finding::getFindingId).collect(Collectors.toSet());
+        int approvedOrders = 0;
         for (WorkOrder order : workOrderRepository.findByInspectionIdOrderByCreatedAtAsc(inspectionId)) {
             order.setStatus(rejected.containsAll(order.getFindingIds()) ? WorkOrderStatus.REJECTED : WorkOrderStatus.APPROVED);
+            if (order.getStatus() == WorkOrderStatus.APPROVED) {
+                approvedOrders++;
+            }
             workOrderRepository.save(order);
             liveService.broadcast(LiveService.WORK_ORDER, V2Mapper.toDTO(order));
         }
@@ -141,6 +146,8 @@ public class InspectionService {
         live.put("inspection_id", inspectionId);
         live.put("status", InspectionStatus.APPROVED);
         liveService.broadcast(LiveService.INSPECTION, live);
+        // the approval request closes; the site manager is told the work orders are ready to schedule
+        approvalService.onInspectionApproved(inspection, approvedOrders);
         return toDTO(inspection);
     }
 }

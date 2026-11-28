@@ -1,0 +1,27 @@
+{
+  "approval_id": "apr_5c1e9a0b7d24",
+  "action_id": "urgent_escalation",
+  "status": "pending",
+  "building_id": "B01",
+  "wall_id": "W01",
+  "zone_ids": ["B01-W01-R1C4"],
+  "escalation": "urgent",
+  "title_en": "Urgent: severe base erosion at R1C4 on a visitor route",
+  "title_ar": "عاجل: تآكل القاعدة شديد في R1C4 على مسار الزوار",
+  "detail_en": "Notify, close the area to visitors, temporary shoring, inspect within 24 to 48 hours. The conservation engineer assesses on site, then the site manager decides.",
+  "detail_ar": "إبلاغ فوري، وعزل المنطقة عن الزوار، وتدعيم مؤقت، ومعاينة خلال 24–48 ساعة. يقيّم مهندس الترميم ميدانياً ثم يقرر مدير الموقع.",
+  "approvers": ["conservator", "site_manager"],
+  "step": 1,
+  "next_approver": "site_manager",
+  "decisions": [
+    {"role": "conservator", "decision": "approved", "note": "Checked on site: the base is undercut 12 cm.", "at": "2026-11-29T09:40:00Z"}
+  ],
+  "link": "/inspection/ins_2b7c9d1e4f60",
+  "inspection_id": "ins_2b7c9d1e4f60",
+  "capture_id": "cap_7d2e91a4c0b3",
+  "finding_ids": ["fnd_a1b2c3d4e5f6"],
+  "event_id": null,
+  "run_id": null,
+  "created_at": "2026-11-29T09:12:00Z",
+  "decided_at": null
+}

@@ -70,6 +70,7 @@ public class CaptureService {
     private final LiveService liveService;
     private final AiWorkerClient aiWorkerClient;
     private final MockAiWorker mockAiWorker;
+    private final ApprovalService approvalService;
     private final JsonMapper jsonMapper;
     private final Validator validator;
     private final TaskExecutor worker;
@@ -83,7 +84,7 @@ public class CaptureService {
                           WorkOrderRepository workOrderRepository, InspectionService inspectionService,
                           SurveyService surveyService, V2RegistryService v2RegistryService, PrivacyService privacyService,
                           LiveService liveService, AiWorkerClient aiWorkerClient, MockAiWorker mockAiWorker,
-                          JsonMapper jsonMapper, Validator validator,
+                          ApprovalService approvalService, JsonMapper jsonMapper, Validator validator,
                           @Qualifier(ExecutorConfig.WORKER) TaskExecutor worker, TransactionTemplate transactions,
                           @Value("${hadaq.capture-dir:./data/captures}") String captureDir,
                           @Value("${hadaq.public-url:http://localhost:8080}") String publicUrl,
@@ -99,6 +100,7 @@ public class CaptureService {
         this.liveService = liveService;
         this.aiWorkerClient = aiWorkerClient;
         this.mockAiWorker = mockAiWorker;
+        this.approvalService = approvalService;
         this.jsonMapper = jsonMapper;
         this.validator = validator;
         this.worker = worker;
@@ -309,6 +311,8 @@ public class CaptureService {
         liveService.broadcast(LiveService.FINDING, live);
         orders.forEach(o -> liveService.broadcast(LiveService.WORK_ORDER, V2Mapper.toDTO(o)));
         liveService.broadcast(LiveService.CAPTURE, V2Mapper.toDTO(capture));
+        // human in the loop: log what the agent did, ask the engineer and the site manager for what needs them
+        approvalService.onCaptureResults(capture, findings, orders.size());
         return V2Mapper.toDTO(capture);
     }
 

@@ -1,0 +1,13 @@
+{
+  "notification_id": "ntf_0e4b7a1c9d32",
+  "role": "site_manager",
+  "approval_id": "apr_5c1e9a0b7d24",
+  "level": "urgent",
+  "title_en": "Your decision: urgent case at R1C4 (the engineer confirmed it)",
+  "title_ar": "قرارك مطلوب: حالة عاجلة في R1C4 (أكدها مهندس الترميم)",
+  "body_en": "Close the area to visitors and order temporary shoring?",
+  "body_ar": "عزل المنطقة عن الزوار وطلب تدعيم مؤقت؟",
+  "link": "/inspection/ins_2b7c9d1e4f60",
+  "created_at": "2026-11-29T09:40:01Z",
+  "read_at": null
+}

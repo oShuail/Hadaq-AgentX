@@ -8,7 +8,7 @@ Read this first when you start a session (human or AI). Update it before you end
 
 ---
 
-## Current state (2026-11-28 night: every Phase 2 code task on `main`, PR #16 to #25; the whole loop runs in CI)
+## Current state (2026-11-29: PR #27 to #30 open, stacked: version, Arabic/English, disaster simulation, human in the loop)
 
 | Area | State | Owner |
 | --- | --- | --- |
@@ -30,6 +30,7 @@ Read this first when you start a session (human or AI). Update it before you end
 | Surveyor app (`apps/ios`, S1 + S2) | **On `main` and `saleh/ios-capture`. Xcode 26.2 built and launched it on Saleh's iPhone 17 Pro Max. Its task, wall, queue, settings, camera and corner screens now use the web Courtyard HUD palette (merged into `main`). Spring is not running on the Mac, so the phone's registry, survey and upload requests timed out. The S1 and S2 phone checklist is not yet fully verified.** SwiftUI, iOS 17: task list from `GET /api/v2/surveys` and `/registry` (cached on disk, bundled contract examples before the first sync), guided camera (level within 5°, steady, light, scale toggle; warnings never block), faces pixelated on the phone before anything is saved, four corner handles (`corners_px`), Import from Photos with the EXIF date, SwiftData offline queue, upload to `POST /api/v2/captures` with the same `client_uuid` on every retry, polling `GET /captures/{id}` for status, findings count and urgent, Reset in Settings. See `apps/ios/README.md` | Saleh (written by Omar) |
 | Inspection review page (`apps/web/src/inspection/`, O4) | **On `main`.** `/inspection/<id>`: the rectified photo with numbered marks placed by `box_wall_m` (or a drawn wall when there is no photo), the urgent banner with DGDA's Q14 action text, one row per finding with Accept, Correct (type and severity, with a note) and Reject, Approve (disabled while anything is pending), Print (an Arabic A4 report: map, priority table with every correction, cited work order drafts, "القرار النهائي للمختص"). Reloads on the core's `finding`, `review`, `inspection`, `work_order`, `capture` messages. Linked from the building page and the Activity tab ("Field inspections"). `api/core.ts` has `registry`, `inspection`, `buildingInspections`, `review`, `approve`. Shows the agent's Arabic summary (`Capture.summary_ar`, since #22) under the urgent banner and in the print. The whole flow runs against Spring in the e2e job; **not yet clicked through by a person against Spring** | Omar |
 | Map: next 7 days (O6) and survey photos on the 3D wall (O5) | **On `main`.** Moisture layer: a card above the sun clock runs the 7-day forecast through the core twice (as it is, drainage fixed), with the weather line, a play bar driving the zone colours, and the what-if for the zone that crosses first (or the selected one). Survey photos: the newest rectified photo over Qasr Salwa's facade with numbered marks by escalation; a click opens the review page; "Survey photos" in Layers. Checked in Chrome against a stand-in core | Omar |
+| UI round (PR #27 to #30, stacked, merge in order) | **#27 version**: the release tag shows small next to the brand (`v0.2.0`, `v0.2.0+2` past it); `.github/workflows/release.yml` tags every merge to `main`. **#28 Arabic and English**: Arabic by default (RTL, the HUD mirrors), a switch top right and on the pages, `?lang=en`; every panel, page, print and the 3D tooltips. **#29 Simulation tab (المحاكاة)**: six weather disasters (real 7-day forecast, the real 2023 storm, severe storm, flash flood, five days of rain, wind-driven rain) plus the drainage what-if; zones ranked by hours above critical (24 h+ = critical, ASSUMED); the 3D wall follows the run. **#30 Human in the loop**: `contracts/approval_policy.json` (from DGDA Q4, Q7, Q11, Q14) says what runs on its own and what waits for the conservation engineer (`conservator`) and/or the site manager (`site_manager`); the core files approvals and notifications (`/api/v2/approvals`, `/api/v2/notifications`, live `approval` and `notification`, optional `NOTIFY_WEBHOOK_URL`); the web has an Approvals tab, a bell, a role switch and toasts. `tools/send_test_photo.py` sends one generated photo to try it without the phone | Omar |
 | Simulation site data (`contracts/building_b01.json` `site.*`) | Set from Open-Meteo ERA5 by Basma (PR #3): `heavy_rain_days_per_year` 1.91 (2015 to 2025, ASSUMED 10 mm/day threshold), `demo_storm_date` 2023-01-05. Only used by `mode: "replay"` runs, which nothing sends yet (see Known issues) | Basma |
 
 ### Run it
@@ -114,6 +115,10 @@ After pulling the 3D map change, run `cd apps/web && npm install` once (Cesium w
 
 ## Next steps
 
+- **Everyone (Sun 29 Nov):** review and merge #27, #28, #29, #30 in that order (each is stacked on the one before), then `git pull` and `make setup` (no new Python dependencies) and `npm install` in `apps/web` (none new either). The core needs a restart: it creates two tables (`approval_requests`, `notifications`).
+- **Basma (deck):** the approvals slide: what runs on its own and what waits for whom, straight from `contracts/approval_policy.json` (the Approvals tab shows the same table with the DGDA question numbers).
+- **Omar:** decide whether a real outside channel is wanted for the notifications (a Slack/Teams webhook on `NOTIFY_WEBHOOK_URL`; mail or SMS would need an in-Kingdom provider). Until then they live in the dashboard.
+
 - **Omar:** name the source document of the "الهيئة" rows in `treatments.json` (`sources.heritage_authority.document`) so work orders can say `approved_library`. O7: `make simsvc` once B3 exists, then run E1.
 - **Omar:** click the review page through once against Spring (`make core` + `make ai` + `make simsvc`, a capture, correct one, accept the rest, approve, print). O3: on the demo laptop `ollama pull <model>` and `HADAQ_LLM=ollama:<model> python tools/time_llm.py`, then decide the slide line.
 - **Abdurhmn:** everything left is yours and needs the photos: label (A1, `services/vision/LABELING.md`, `tools/prelabel_sam3.py`), split (`tools/split_by_wall.py`, post the counts), train tonight (`python -m hadaq_vision.train --data data/datasets/turaif_v1`), thresholds on valid, `hadaq_vision.evaluate` on test (A4), then `HADAQ_DETECTOR=rfdetr HADAQ_CHECKPOINT=...` in `.env`. Prints for A5.
@@ -141,6 +146,12 @@ After pulling the 3D map change, run `cd apps/web && npm install` once (Cesium w
 - Real LLM answers: add `HADAQ_LLM` and `ANTHROPIC_API_KEY` in the Render dashboard (Environment). Without them the agent runs the mock plan.
 
 ## Session log
+
+### 2026-11-29 (Omar, with an AI assistant): version, Arabic/English, disaster simulation, human in the loop
+
+- #27 version badge and release workflow; #28 Arabic (default) and English with RTL; #29 the Simulation tab (disaster scenarios, which zones need attention first, drainage what-if); #30 approvals and notifications for the conservation engineer and the site manager, from DGDA's answers, in the core (Spring), the contracts and the web.
+- Checked: `make test` 178 passed, `npm run build`, core CI (40 tests, 5 new for approvals), the whole-loop job with the approval checks, headless Chrome screenshots of every new screen in both languages (against the simulation service and a stand-in API for the approvals).
+- Not merged: the PRs wait for a person. Not done: an outside notification channel (only the webhook hook exists); earthquakes and heat in the simulation (only weather the moisture model can answer).
 
 ### 2026-11-28, night (Omar, with an AI assistant): every Phase 2 code task on `main`
 

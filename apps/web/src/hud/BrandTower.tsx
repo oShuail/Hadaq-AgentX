@@ -2,7 +2,7 @@ import { useT } from "../i18n";
 import VersionTag from "./VersionTag";
 
 // Top-left tower (owner: Omar): the Hadaq mark, the title and the four tabs.
-export type Tab = "explore" | "twin" | "agent" | "activity" | "priority" | "simulation";
+export type Tab = "explore" | "twin" | "agent" | "activity" | "priority" | "simulation" | "approvals";
 
 export const TABS: { id: Tab; label: string; ar: string }[] = [
   { id: "explore", label: "Explore", ar: "استكشاف" },
@@ -13,9 +13,11 @@ export const TABS: { id: Tab; label: string; ar: string }[] = [
   { id: "priority", label: "Priority", ar: "الأولويات" },
   // disaster scenarios on the wall: which zones need attention first (SimulationPanel)
   { id: "simulation", label: "Simulation", ar: "المحاكاة" },
+  // human in the loop: what waits for the conservation engineer or the site manager (ApprovalsPanel)
+  { id: "approvals", label: "Approvals", ar: "الموافقات" },
 ];
 
-export default function BrandTower({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
+export default function BrandTower({ tab, onTab, badges = {} }: { tab: Tab; onTab: (t: Tab) => void; badges?: Partial<Record<Tab, number>> }) {
   const { t } = useT();
   return (
     <div className="tower tower-tl">
@@ -34,6 +36,7 @@ export default function BrandTower({ tab, onTab }: { tab: Tab; onTab: (t: Tab) =
           {TABS.map((tb) => (
             <button key={tb.id} role="tab" aria-selected={tab === tb.id} className={tab === tb.id ? "on" : ""} onClick={() => onTab(tb.id)}>
               {t(tb.label, tb.ar)}
+              {!!badges[tb.id] && <span className="tab-badge">{badges[tb.id]}</span>}
             </button>
           ))}
         </div>

@@ -21,7 +21,14 @@ from hadaq_schemas import (
     load_registry,
     zone_from_wall_m,
 )
-from hadaq_schemas.inspection import LiveMessageV2, ProcessRequest
+from hadaq_schemas.inspection import (
+    ApprovalPolicy,
+    ApprovalRequest,
+    DecisionRequest,
+    LiveMessageV2,
+    Notification,
+    ProcessRequest,
+)
 
 ROOT = Path(__file__).resolve().parents[3]
 EX = ROOT / "contracts" / "v2" / "examples"
@@ -46,6 +53,9 @@ def _load(name: str):
         (Inspection, "inspection.json"),
         (ReviewRequest, "review_request.json"),
         (LiveMessageV2, "live_finding.json"),
+        (ApprovalRequest, "approval_request.json"),
+        (DecisionRequest, "decision_request.json"),
+        (Notification, "notification.json"),
     ],
 )
 def test_v2_examples_parse(model, name):
@@ -116,3 +126,27 @@ def test_treatment_table_covers_core_types():
     table = json.loads((ROOT / "services/agents/hadaq_agents/treatments.json").read_text(encoding="utf-8"))
     ids = {t["id"] for t in table["damage_types"]}
     assert set(CORE_DAMAGE_TYPES) <= ids
+
+
+def test_approval_policy_follows_dgda():
+    """contracts/approval_policy.json: the agent classifies and raises, people decide (DGDA Q14)."""
+    policy = ApprovalPolicy.model_validate(json.loads((ROOT / "contracts" / "approval_policy.json").read_text(encoding="utf-8")))
+    actions = {a.id: a for a in policy.actions}
+    # the agent's own work runs on its own
+    for auto in ("detect_damage", "hide_faces", "set_priority", "draft_work_order", "run_simulation", "log_low"):
+        assert actions[auto].approvers == [], auto
+    # urgent: the conservation engineer assesses on site, then the site manager decides; both are told at once
+    assert actions["urgent_escalation"].approvers == ["conservator", "site_manager"]
+    assert set(actions["urgent_escalation"].notify) == {"conservator", "site_manager"}
+    # the damage map and the work orders are the conservator's, on the review page
+    assert actions["approve_inspection"].approvers == ["conservator"]
+    assert actions["approve_inspection"].decide_on == "review_page"
+    assert actions["high_before_rain"].approvers == ["site_manager"]
+    assert actions["agent_recommendation"].approvers == ["conservator"]
+    assert set(policy.roles) == {"conservator", "site_manager"}
+
+
+def test_approval_example_next_approver_is_its_step():
+    a = ApprovalRequest.model_validate(_load("approval_request.json"))
+    assert a.next_approver == a.approvers[a.step]
+    assert [d.role for d in a.decisions] == a.approvers[: a.step]

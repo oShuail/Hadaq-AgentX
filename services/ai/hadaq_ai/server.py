@@ -36,6 +36,34 @@ CHECKPOINT = os.getenv("HADAQ_CHECKPOINT")
 DETECTOR = load_detector(BACKEND, CHECKPOINT) if BACKEND == "rfdetr" else None
 DETECTOR_NAME = DETECTOR.name if DETECTOR else "mock-detector"
 SYNTHETIC = DETECTOR is None
+# The simulation service (B3). When set, priority gets the zones the 7-day forecast takes above critical moisture (B2).
+SIM_URL = os.getenv("SIM_URL", "").rstrip("/")
+REAL_FORECAST = {"forecast", "forecast_cache"}  # never escalate on a replayed or synthetic storm
+
+
+def forecast_crossings(req: ProcessRequest) -> dict[str, float] | None:
+    """zone -> first hour above critical in the next 7 days, from SIM_URL/sim/run. None when unavailable or not real."""
+    if not SIM_URL:
+        return None
+    body = {
+        "run_id": f"sim_fc_{req.capture_id}",
+        "building_id": req.wall.building_id,
+        "wall": req.wall.model_dump(mode="json"),
+        "scenario": "baseline",
+        "weather": {"mode": "forecast", "hours": 168},
+        "approved_findings": [f.model_dump(mode="json") for f in req.previous_findings],
+        "requested_by": "ai_worker",
+    }
+    try:
+        response = httpx.post(f"{SIM_URL}/sim/run", json=body, timeout=15)
+        response.raise_for_status()
+        data = response.json()
+    except (httpx.HTTPError, ValueError):
+        log.warning("simulation service unreachable: priority runs without forecast crossings")
+        return None
+    if data.get("weather_provenance") not in REAL_FORECAST:
+        return None
+    return {zone: hour for zone, hour in (data.get("first_critical_hour") or {}).items() if hour is not None}
 
 
 @app.get("/ai/health")
@@ -100,7 +128,7 @@ def analyse(req: ProcessRequest) -> tuple[CaptureResults, bytes]:
         log.warning("hadaq_agents.chain not ready yet: sending findings only")
     else:
         return run_chain(req, findings, detector=DETECTOR_NAME, scale=rect.scale, px_per_m=px_per_m,
-                         faces_hidden_server=privacy.faces_hidden), rectified
+                         faces_hidden_server=privacy.faces_hidden, forecast=forecast_crossings(req)), rectified
 
     label_change(findings, req.previous_findings)
     return CaptureResults(

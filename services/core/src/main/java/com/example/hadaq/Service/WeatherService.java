@@ -73,6 +73,9 @@ public class WeatherService {
             hours = syntheticStorm(null, spec.hours(), spec.peakRainMmH(), spec.windMs(), spec.windDirDeg(), 10.0, 18.0);
             source = String.format(Locale.ROOT, "synthetic storm, peak %s mm/h, wind %s m/s from %s deg",
                     spec.peakRainMmH(), spec.windMs(), spec.windDirDeg());
+            if (spec.mode() == WeatherMode.FORECAST) {
+                source = "no forecast in the Java model (run the simulation service, SIM_URL): " + source;
+            }
         }
         if (spec.rainMultiplier() != 1.0) {
             double multiplier = spec.rainMultiplier();

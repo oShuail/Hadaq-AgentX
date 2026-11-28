@@ -4,7 +4,7 @@ VENV := .venv
 BIN := $(VENV)/bin
 LOAD_ENV := set -a; [ -f .env ] && . ./.env; set +a;
 
-.PHONY: setup venv vision-ml web-install hooks up down api core core-test demo-reset agents ai web sensors camera vision sim test
+.PHONY: setup venv vision-ml web-install hooks up down api core core-test demo-reset agents ai web sensors camera vision simsvc sim test
 
 setup: venv web-install hooks ## everything a new teammate needs
 	@[ -f .env ] || cp .env.example .env
@@ -60,6 +60,9 @@ camera: ## Abdurhmn: fake fixed camera
 
 vision: ## Abdurhmn: worker (switch to --backend rfdetr --checkpoint ... when trained)
 	$(LOAD_ENV) $(BIN)/python -m hadaq_vision.worker --backend mock
+
+simsvc: ## simulation service, http://localhost:8200/docs (the core forwards simulations here with SIM_URL=http://localhost:8200)
+	$(LOAD_ENV) $(BIN)/uvicorn hadaq_sim.server:app --reload --port 8200
 
 sim: ## Basma: one scenario from the command line
 	$(LOAD_ENV) $(BIN)/python -m hadaq_sim.cli run --scenario storm_replay

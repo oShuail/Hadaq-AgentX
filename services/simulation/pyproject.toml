@@ -5,9 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "hadaq-sim"
 version = "0.1.0"
-description = "Hadaq simulation engine: weather, wall moisture model, ABC risk, monitoring rules (owner: Basma)"
+description = "Hadaq simulation engine and service (:8200): weather and forecast, wall moisture model, coupling, ABC risk, monitoring rules (owner: Basma)"
 requires-python = ">=3.11"
-dependencies = ["hadaq-schemas", "httpx>=0.27"]
+dependencies = ["hadaq-schemas", "httpx>=0.27", "fastapi>=0.110", "uvicorn[standard]>=0.29"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

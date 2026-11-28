@@ -108,7 +108,7 @@ class DetectionBatch(BaseModel):
 
 
 class WeatherSpec(BaseModel):
-    mode: Literal["replay", "synthetic_storm"] = "synthetic_storm"
+    mode: Literal["replay", "synthetic_storm", "forecast"] = "synthetic_storm"  # forecast: the next days (B3, :8200)
     date: str | None = Field(default=None, description="YYYY-MM-DD, required for replay")
     hours: int = Field(default=72, ge=6, le=24 * 14)
     peak_rain_mm_h: float = 12.0

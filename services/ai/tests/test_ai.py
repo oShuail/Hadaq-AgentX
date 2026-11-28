@@ -122,3 +122,35 @@ def test_worker_runs_the_agent_chain():
     assert all(f.priority is not None for f in results.findings)
     assert results.summary_ar and results.summary_ar.endswith("القرار النهائي للمختص")
     assert results.scale == "absolute" and results.px_per_m
+
+
+class _Answer:
+    def __init__(self, data: dict) -> None:
+        self.data = data
+
+    def raise_for_status(self) -> None:
+        return None
+
+    def json(self) -> dict:
+        return self.data
+
+
+def test_forecast_crossings_only_from_a_real_forecast(monkeypatch):
+    from hadaq_ai import server as worker
+    from hadaq_schemas.inspection import ProcessRequest
+
+    req = ProcessRequest.model_validate(json.loads(EXAMPLE.read_text(encoding="utf-8")))
+    monkeypatch.setattr(worker, "SIM_URL", "")
+    assert worker.forecast_crossings(req) is None  # no simulation service configured
+    monkeypatch.setattr(worker, "SIM_URL", "http://sim.test")
+    answer = {"weather_provenance": "forecast", "first_critical_hour": {"B01-W01-R1C4": 30, "B01-W01-R4C4": None}}
+    monkeypatch.setattr(worker.httpx, "post", lambda url, json, timeout: _Answer(answer))
+    assert worker.forecast_crossings(req) == {"B01-W01-R1C4": 30}
+    synthetic = {**answer, "weather_provenance": "synthetic"}
+    monkeypatch.setattr(worker.httpx, "post", lambda url, json, timeout: _Answer(synthetic))
+    assert worker.forecast_crossings(req) is None  # a made-up storm never raises a priority
+
+    def down(url, json, timeout):
+        raise worker.httpx.ConnectError("down")
+    monkeypatch.setattr(worker.httpx, "post", down)
+    assert worker.forecast_crossings(req) is None

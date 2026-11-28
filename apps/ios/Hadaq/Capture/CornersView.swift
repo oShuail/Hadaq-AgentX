@@ -61,6 +61,10 @@ struct CornersView: View {
                 if (meta.facesHidden ?? 0) > 0 {
                     Label("أُخفي \(meta.facesHidden ?? 0) وجه قبل الحفظ", systemImage: "eye.slash").font(.caption)
                 }
+                if meta.facesHidden == nil {
+                    Label("تعذّر فحص الوجوه على الجوال، سيفحصها الخادم", systemImage: "exclamationmark.triangle")
+                        .font(.caption).foregroundStyle(.orange)
+                }
                 if !meta.quality.warnings.isEmpty {
                     Text("ملاحظات الجودة: " + meta.quality.warnings.joined(separator: "، "))
                         .font(.caption).foregroundStyle(.orange)

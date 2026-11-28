@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 openai = ["langchain-openai>=1.0"]
+local = ["langchain-ollama>=0.3"]  # O3: HADAQ_LLM=ollama:<model>, everything stays on the laptop
 dev = ["pytest>=8"]
 
 [tool.setuptools.packages.find]

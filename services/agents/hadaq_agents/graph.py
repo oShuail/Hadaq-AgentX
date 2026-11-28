@@ -40,7 +40,13 @@ def text_of(message: BaseMessage | Any) -> str:
 def model_settings(model: str) -> dict[str, Any]:
     """Request settings per provider. No temperature: current models reject sampling parameters."""
     provider, _, name = model.partition(":")
-    settings: dict[str, Any] = {"timeout": LLM_TIMEOUT_S, "max_retries": 2}
+    if provider == "ollama":
+        # O3, data residency: a local model on the demo laptop (pip install -e "services/agents[local]", ollama pull <model>)
+        settings: dict[str, Any] = {"num_predict": 2048}
+        if os.getenv("OLLAMA_URL"):
+            settings["base_url"] = os.getenv("OLLAMA_URL")
+        return settings
+    settings = {"timeout": LLM_TIMEOUT_S, "max_retries": 2}
     if provider == "anthropic":
         settings["max_tokens"] = 16000  # room for adaptive thinking plus the answer
         if name in CURRENT_MODELS:

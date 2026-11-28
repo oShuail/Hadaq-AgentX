@@ -315,6 +315,8 @@ export interface Capture extends CaptureMeta {
   urgent: boolean;
   error: string | null;
   created_at: string;
+  summary_ar?: string | null; // the agent chain's summary of this capture, ends "القرار النهائي للمختص"
+  summary_en?: string | null;
 }
 
 export interface Lookalike {

@@ -32,7 +32,7 @@ public final class V2Mapper {
                 c.getTiltDeg(), c.getQuality(), c.getCornersPx(), c.getImageWidthPx(), c.getImageHeightPx(),
                 c.getFacesHidden(), c.getProvenance(), c.getCaptureId(), c.getStatus(), c.getInspectionId(),
                 c.getFileUrl(), c.getRectifiedUrl(), c.getPxPerM(), c.getScale(), c.getFacesHiddenServer(),
-                c.getFindingsCount(), c.isUrgent(), c.getError(), c.getCreatedAt());
+                c.getFindingsCount(), c.isUrgent(), c.getError(), c.getCreatedAt(), c.getSummaryAr(), c.getSummaryEn());
     }
 
     public static V2Out.Finding toDTO(Finding f) {

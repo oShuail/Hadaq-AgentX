@@ -390,6 +390,30 @@
       "format": "date-time",
       "title": "Created At",
       "type": "string"
+    },
+    "summary_ar": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Summary Ar"
+    },
+    "summary_en": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Summary En"
     }
   },
   "required": [

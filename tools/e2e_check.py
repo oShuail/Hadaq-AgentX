@@ -146,6 +146,8 @@ def main() -> int:
     check(cap["status"] == "analyzed", "the AI worker analysed it", f"{seconds:.1f} s from upload to findings; {cap.get('error') or ''}")
     check(cap["scale"] == "absolute" and (cap["px_per_m"] or 0) > 0, "rectified to wall metres", f"{cap['px_per_m']} px/m")
     check(cap["faces_hidden_server"] is not None, "faces checked on the server (the phone sent null)", str(cap["faces_hidden_server"]))
+    check((cap.get("summary_ar") or "").endswith(CLOSING_AR), "the agent's Arabic summary reaches the core (O2)",
+          (cap.get("summary_ar") or "")[:60])
     rect = core.get(f"/api/v2/captures/{capture_id}/rectified")
     check(rect.status_code == 200 and rect.content[:2] == b"\xff\xd8", "the rectified image opens (JPEG)")
     inspection_id = cap["inspection_id"]

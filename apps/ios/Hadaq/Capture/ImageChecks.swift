@@ -11,7 +11,9 @@ enum ImageChecks {
 
     struct Prepared {
         let image: UIImage
-        let facesHidden: Int
+        /// Faces pixelated on the phone. nil = the phone could not check (Vision or Core Image failed): the meta then
+        /// sends faces_hidden: null and Spring hides faces on the server (the contract's "the phone did not check").
+        let facesHidden: Int?
         let widthPx: Int
         let heightPx: Int
         let blurScore: Double
@@ -51,15 +53,16 @@ enum ImageChecks {
         }
     }
 
-    /// Pixelates every face Vision finds (with a 20 % margin). Returns the new image and how many faces were hidden.
+    /// Pixelates every face Vision finds (with a 20 % margin). Returns the new image and how many faces were hidden,
+    /// or nil when the check itself failed (never 0 then: 0 would tell Spring the photo was checked and is clean).
     /// Expects an upright image (see `upright`).
-    static func hideFaces(_ image: UIImage) -> (UIImage, Int) {
-        guard let cg = image.cgImage else { return (image, 0) }
+    static func hideFaces(_ image: UIImage) -> (UIImage, Int?) {
+        guard let cg = image.cgImage else { return (image, nil) }
         let request = VNDetectFaceRectanglesRequest()
         do {
             try VNImageRequestHandler(cgImage: cg, orientation: .up).perform([request])
         } catch {
-            return (image, 0)
+            return (image, nil)
         }
         let faces = request.results ?? []
         guard !faces.isEmpty else { return (image, 0) }
@@ -81,7 +84,7 @@ enum ImageChecks {
                 .cropped(to: rect)
             out = pixelated.composited(over: out)
         }
-        guard let result = context.createCGImage(out, from: source.extent) else { return (image, 0) }
+        guard let result = context.createCGImage(out, from: source.extent) else { return (image, nil) }
         return (UIImage(cgImage: result, scale: 1, orientation: .up), faces.count)
     }
 

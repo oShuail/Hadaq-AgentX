@@ -84,9 +84,11 @@ public class MockAiWorker {
                 urgent++;
             }
             V2Values.Lookalike lookalike = seed.type() == DamageType.SALT_EFFLORESCENCE
-                    ? new V2Values.Lookalike("salt_or_growth", List.of("salt efflorescence", "biological growth"),
-                    List.of("touch test: powdery salt or soft growth", "is it fed by moisture at the base"),
-                    "البقعة الفاتحة قد تكون تزهر أملاح أو نمواً حيوياً، يلزم فحص باللمس")
+                    ? new V2Values.Lookalike("white_spots", List.of("salt efflorescence", "lime residue or a recent repair"),
+                    List.of("Analysis of soil and salt samples",
+                            "History of past interventions and their materials (last plaster, cement or lime)",
+                            "Moisture readings at several heights of the wall"),
+                    "البقع البيضاء قد تكون تزهّر أملاح أو بقايا جير أو ترميم حديث")
                     : null;
             String findingId = Ids.newId("fnd");
             findings.add(new FindingDTOIn(findingId, capture.getCaptureId(), capture.getInspectionId(),

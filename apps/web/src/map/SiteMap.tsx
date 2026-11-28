@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { FOCUS_MODEL_URL } from "../config";
 import { type LayerId, Twin, type TwinSelection, type TwinStats, type ViewId } from "../twin3d/Twin";
+import type { SurveyPhoto } from "../twin3d/surveyWalls";
 import type { Callout } from "../twin3d/focus";
 import type { AttentionItem } from "../twin/WallZones";
 import type { Escalation, WallSpec } from "../types/contracts";
@@ -28,6 +29,9 @@ interface Props {
   onSelect: (selection: Selection | null) => void;
   onCoordinate: (lon: number, lat: number, height: number) => void;
   onStats: (stats: TwinStats) => void;
+  /** The newest survey photo and its finding marks on the 3D wall (O5); a click on a mark opens the review page. */
+  survey?: SurveyPhoto | null;
+  onOpenInspection?: (inspectionId: string) => void;
 }
 
 export default function SiteMap(props: Props) {
@@ -49,6 +53,7 @@ export default function SiteMap(props: Props) {
       onSelect: (s) => propsRef.current.onSelect(s),
       onStats: (s) => propsRef.current.onStats(s),
       onCoordinate: (lon, lat, h) => propsRef.current.onCoordinate(lon, lat, h),
+      onOpenInspection: (id) => propsRef.current.onOpenInspection?.(id),
     });
     twinRef.current = twin;
     const p = propsRef.current;
@@ -78,6 +83,7 @@ export default function SiteMap(props: Props) {
   useEffect(() => twinRef.current?.setCallouts(props.callouts), [props.callouts, ready]);
   useEffect(() => twinRef.current?.setSelectedZone(props.selectedZone), [props.selectedZone, ready]);
   useEffect(() => twinRef.current?.setEscalations(props.escalations ?? {}), [props.escalations, ready]);
+  useEffect(() => twinRef.current?.setSurvey(props.survey ?? null), [props.survey, ready]);
   useEffect(() => {
     if (props.fly.nonce > 0) twinRef.current?.flyTo(props.fly.target);
   }, [props.fly.nonce]); // eslint-disable-line react-hooks/exhaustive-deps

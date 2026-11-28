@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 import os
 from collections import defaultdict
@@ -20,6 +21,8 @@ from pathlib import Path
 import httpx
 
 from hadaq_schemas import WeatherSpec
+
+log = logging.getLogger("hadaq_sim.weather")
 
 OPEN_METEO_ARCHIVE = "https://archive-api.open-meteo.com/v1/archive"
 OPEN_METEO_FORECAST = "https://api.open-meteo.com/v1/forecast"
@@ -171,6 +174,7 @@ def forecast_with_fallbacks(lat: float, lon: float, hours: int = 168, storm_date
                             ) -> tuple[list[WeatherHour], str, str]:
     """(hours, source, provenance). provenance: forecast | forecast_cache | replay | synthetic. Never raises offline."""
     path = _forecast_cache(lat, lon)
+    why = ""
     try:
         fetched = fetch_forecast(lat, lon, hours)
         if len(fetched) < 6:
@@ -180,8 +184,9 @@ def forecast_with_fallbacks(lat: float, lon: float, hours: int = 168, storm_date
         path.write_text(json.dumps({"fetched_at": stamp, "hours": [{**asdict(h), "time": h.time.isoformat()} for h in fetched]}),
                         encoding="utf-8")
         return fetched, f"Open-Meteo forecast, next {len(fetched)} h from {stamp}, {lat},{lon}", "forecast"
-    except (httpx.HTTPError, ValueError, KeyError, OSError):
-        pass
+    except (httpx.HTTPError, ValueError, KeyError, OSError) as exc:
+        why = f"{type(exc).__name__}: {exc}"[:200]
+        log.warning("forecast unreachable (%s): falling back", why)
     if path.exists():
         cached = json.loads(path.read_text(encoding="utf-8"))
         rows = [WeatherHour(**{**r, "time": datetime.fromisoformat(r["time"])}) for r in cached["hours"]][:hours]
@@ -191,11 +196,11 @@ def forecast_with_fallbacks(lat: float, lon: float, hours: int = 168, storm_date
             day = date.fromisoformat(storm_date)
             replay = fetch_hourly_cached(lat, lon, day, day + timedelta(days=max(1, math.ceil(hours / 24)) - 1))[:hours]
             if replay:
-                return replay, f"Open-Meteo archive (ERA5), {storm_date}: the real storm, used because the forecast was unreachable", "replay"
+                return replay, f"Open-Meteo archive (ERA5), {storm_date}: the real storm, used because the forecast was unreachable ({why})", "replay"
         except (httpx.HTTPError, ValueError, KeyError, OSError):
             pass
     storm = synthetic_storm(hours=hours)
-    return storm, "synthetic storm (no forecast, no cache, no stored storm: offline)", "synthetic"
+    return storm, f"synthetic storm (no forecast, no cache, no stored storm: offline; {why})", "synthetic"
 
 
 def resolve_weather(spec: WeatherSpec, lat: float, lon: float, storm_date: str | None = None

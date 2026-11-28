@@ -6,6 +6,7 @@ import { type Dispatch, type PointerEvent as ReactPointerEvent, type SetStateAct
 import { atMinutes, hhmm, isoDay, minutesOfDay, onDay } from "./clock";
 import { SITE } from "./config";
 import type { WallLayer } from "./twin/colors";
+import { useT } from "./i18n";
 import { dayPhase, sunPosition } from "./twin3d/sun";
 
 interface Props {
@@ -26,6 +27,7 @@ const CY = 138;
 const RX = 196;
 const RY = 116;
 const SPEEDS = [1, 10, 30];
+const PHASE_AR: Record<string, string> = { Night: "ليل", Dawn: "فجر", Dusk: "غسق", "Golden hour": "الساعة الذهبية", Day: "نهار" };
 
 const arcPoint = (minutes: number) => {
   const a = Math.PI * (1 - minutes / 1440);
@@ -34,6 +36,7 @@ const arcPoint = (minutes: number) => {
 
 export default function TimeBar(p: Props) {
   const { time, setTime, playing, speed } = p;
+  const { t, ar } = useT();
   const svg = useRef<SVGSVGElement>(null);
   const dragging = useRef(false);
 
@@ -66,10 +69,10 @@ export default function TimeBar(p: Props) {
   return (
     <footer className="sunclock">
       <div className="sim-pill layer-pill">
-        <span className="seg-pill" role="group" aria-label="Wall zone colours">
-          <button className={p.layer === "damage" ? "on" : ""} aria-pressed={p.layer === "damage"} onClick={() => p.setLayer("damage")}>Damage</button>
-          <button className={p.layer === "moisture" ? "on" : ""} aria-pressed={p.layer === "moisture"} onClick={() => p.setLayer("moisture")}>Moisture</button>
-          <button className={p.layer === "risk" ? "on" : ""} aria-pressed={p.layer === "risk"} onClick={() => p.setLayer("risk")}>Risk</button>
+        <span className="seg-pill" role="group" aria-label={t("Wall zone colours", "ألوان مناطق الجدار")}>
+          <button className={p.layer === "damage" ? "on" : ""} aria-pressed={p.layer === "damage"} onClick={() => p.setLayer("damage")}>{t("Damage", "التلف")}</button>
+          <button className={p.layer === "moisture" ? "on" : ""} aria-pressed={p.layer === "moisture"} onClick={() => p.setLayer("moisture")}>{t("Moisture", "الرطوبة")}</button>
+          <button className={p.layer === "risk" ? "on" : ""} aria-pressed={p.layer === "risk"} onClick={() => p.setLayer("risk")}>{t("Risk", "الخطورة")}</button>
         </span>
       </div>
 
@@ -115,26 +118,26 @@ export default function TimeBar(p: Props) {
         <div className="sun-read">
           <strong>{hhmm(time)}</strong>
           <span>
-            Riyadh · Sun {sun.altitude.toFixed(1)}° · {dayPhase(sun.altitude, rising)}
+            {t("Riyadh", "الرياض")} · {t("Sun", "الشمس")} {sun.altitude.toFixed(1)}° · {ar ? PHASE_AR[dayPhase(sun.altitude, rising)] ?? dayPhase(sun.altitude, rising) : dayPhase(sun.altitude, rising)}
           </span>
         </div>
         <label className="sr-only">
-          Time of day
+          {t("Time of day", "الوقت")}
           <input type="range" min={0} max={1439} value={minutes} onChange={(e) => setTime((t) => atMinutes(t, Number(e.target.value)))} />
         </label>
         <div className="sun-controls">
-          <button className="round" onClick={() => p.setPlaying(!playing)} aria-label={playing ? "Pause the day" : "Play the day"}>
+          <button className="round" onClick={() => p.setPlaying(!playing)} aria-label={playing ? t("Pause the day", "إيقاف اليوم") : t("Play the day", "تشغيل اليوم")}>
             {playing ? <PauseIcon /> : <PlayIcon />}
           </button>
-          <input className="date" type="date" value={isoDay(time)} onChange={(e) => setTime((t) => onDay(t, e.target.value))} aria-label="Date" />
-          <span className="speeds" role="group" aria-label="Clock speed">
+          <input className="date" type="date" value={isoDay(time)} onChange={(e) => setTime((t) => onDay(t, e.target.value))} aria-label={t("Date", "التاريخ")} />
+          <span className="speeds" role="group" aria-label={t("Clock speed", "سرعة الساعة")}>
             {SPEEDS.map((s) => (
               <button key={s} className={speed === s ? "on" : ""} aria-pressed={speed === s} onClick={() => p.setSpeed(s)}>
-                {s === 30 ? "30 min/s" : s}
+                {s === 30 ? t("30 min/s", "30 د/ث") : s}
               </button>
             ))}
           </span>
-          <button className="now" onClick={() => setTime(new Date())}>Now</button>
+          <button className="now" onClick={() => setTime(new Date())}>{t("Now", "الآن")}</button>
         </div>
       </div>
     </footer>

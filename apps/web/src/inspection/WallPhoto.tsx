@@ -4,6 +4,7 @@
 import { useState } from "react";
 
 import { DAMAGE_FAMILIES, familyOf } from "../twin/damage";
+import { useT } from "../i18n";
 import type { WallInfo } from "../types/contracts";
 import { type Numbered, effectiveType, shortZone } from "./model";
 
@@ -19,14 +20,15 @@ interface Props {
 const pct = (x: number) => `${Math.max(0, Math.min(100, x * 100))}%`;
 
 export default function WallPhoto({ wall, imageUrl, items, selected, onSelect, showZones = false }: Props) {
+  const { t } = useT();
   const [broken, setBroken] = useState(false);
   const photo = imageUrl && !broken;
   const W = wall.width_m;
   const H = wall.height_m;
 
   return (
-    <div className={`wphoto${photo ? "" : " schematic"}`} style={photo ? undefined : { aspectRatio: `${W} / ${H}` }}>
-      {photo && <img src={imageUrl} alt={`Rectified photo of wall ${wall.id}`} onError={() => setBroken(true)} />}
+    <div className={`wphoto${photo ? "" : " schematic"}`} dir="ltr" style={photo ? undefined : { aspectRatio: `${W} / ${H}` }}>
+      {photo && <img src={imageUrl} alt={t(`Rectified photo of wall ${wall.id}`, `صورة مصححة للجدار ${wall.id}`)} onError={() => setBroken(true)} />}
       {(showZones || !photo) && (
         <div className="wgrid" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${wall.cols}, 1fr)` }}>
           {Array.from({ length: wall.rows * wall.cols }, (_, i) => {
@@ -59,7 +61,13 @@ export default function WallPhoto({ wall, imageUrl, items, selected, onSelect, s
           </button>
         );
       })}
-      {!photo && <p className="wnote">{imageUrl ? "The photo did not load: marks on a drawn wall" : "No rectified photo yet: marks on a drawn wall"}</p>}
+      {!photo && (
+        <p className="wnote" dir="auto">
+          {imageUrl
+            ? t("The photo did not load: marks on a drawn wall", "لم تُحمّل الصورة: العلامات على جدار مرسوم")
+            : t("No rectified photo yet: marks on a drawn wall", "لا توجد صورة مصححة بعد: العلامات على جدار مرسوم")}
+        </p>
+      )}
     </div>
   );
 }

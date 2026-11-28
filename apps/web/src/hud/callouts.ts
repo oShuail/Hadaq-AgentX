@@ -4,6 +4,7 @@
 // covers the right side) only the zones that need attention get a card, all on the left, at most three.
 import type { Callout } from "../twin3d/focus";
 import type { AttentionItem } from "../twin/WallZones";
+import { sensorLabel } from "../names";
 import type { SensorReading, SensorSpec } from "../types/contracts";
 
 const shortLabel = (label: string) => label.replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim();
@@ -21,7 +22,9 @@ export function sensorCallouts(
   cols = 8,
   leftOnly = false, // the panel is open: only zones that need attention, all on the left
   statusOf?: (sensorId: string) => string, // sensor health (ok, suspect, fault, stale, no_data)
+  ar = false, // Arabic labels; the panel then opens on the left, so the cards go to the right
 ): Callout[] {
+  const free: "left" | "right" = ar ? "right" : "left";
   const byZone = new Map<string, SensorSpec[]>();
   for (const s of sensors) {
     if (!s.zone_id) continue;
@@ -35,10 +38,11 @@ export function sensorCallouts(
       const r = readings[s.id];
       const real = r ? r.provenance === "measured" : s.source === "real";
       return {
-        label: shortLabel(s.label),
+        label: shortLabel(sensorLabel(s, ar)),
         value: r ? fmt(r.value, s.kind) : "",
-        unit: r ? r.unit : "no data",
+        unit: r ? r.unit : ar ? "لا بيانات" : "no data",
         tag: (real ? "REAL" : "SIM") as "REAL" | "SIM",
+        tagText: ar ? (real ? "حقيقي" : "محاكاة") : undefined,
         fault: statusOf ? BAD.includes(statusOf(s.id)) : r?.quality === "fault",
       };
     });
@@ -56,7 +60,7 @@ export function sensorCallouts(
   const out: Callout[] = [];
   for (const side of ["left", "right"] as const) {
     const mine = zones
-      .filter((z) => (leftOnly ? side === "left" : side === "left" ? z.c <= cols / 2 : z.c > cols / 2))
+      .filter((z) => (leftOnly ? side === free : side === "left" ? z.c <= cols / 2 : z.c > cols / 2))
       .sort((a, b) => b.r - a.r || (side === "left" ? a.c - b.c : b.c - a.c));
     // Stack the cards from the top down by their real height so they never overlap.
     let y = -165;

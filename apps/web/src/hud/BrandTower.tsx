@@ -1,18 +1,20 @@
+import { useT } from "../i18n";
 import VersionTag from "./VersionTag";
 
 // Top-left tower (owner: Omar): the Hadaq mark, the title and the four tabs.
 export type Tab = "explore" | "twin" | "agent" | "activity" | "priority";
 
-export const TABS: { id: Tab; label: string }[] = [
-  { id: "explore", label: "Explore" },
-  { id: "twin", label: "Building twin" },
-  { id: "agent", label: "Agent" },
-  { id: "activity", label: "Activity" },
+export const TABS: { id: Tab; label: string; ar: string }[] = [
+  { id: "explore", label: "Explore", ar: "استكشاف" },
+  { id: "twin", label: "Building twin", ar: "التوأم" },
+  { id: "agent", label: "Agent", ar: "الوكيل" },
+  { id: "activity", label: "Activity", ar: "النشاط" },
   // the site manager's ranking (T3, Turki): GET /api/v2/site/priority from the core API
-  { id: "priority", label: "Priority · الأولويات" },
+  { id: "priority", label: "Priority", ar: "الأولويات" },
 ];
 
 export default function BrandTower({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
+  const { t } = useT();
   return (
     <div className="tower tower-tl">
       <Crenels />
@@ -23,13 +25,13 @@ export default function BrandTower({ tab, onTab }: { tab: Tab; onTab: (t: Tab) =
             <strong>
               HADAQ <VersionTag />
             </strong>
-            <span>At-Turaif digital twin</span>
+            <span>{t("At-Turaif digital twin", "التوأم الرقمي لحي الطريف")}</span>
           </div>
         </div>
-        <div className="hud-tabs" role="tablist" aria-label="Panels">
-          {TABS.map((t) => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => onTab(t.id)}>
-              {t.label}
+        <div className="hud-tabs" role="tablist" aria-label={t("Panels", "اللوحات")}>
+          {TABS.map((tb) => (
+            <button key={tb.id} role="tab" aria-selected={tab === tb.id} className={tab === tb.id ? "on" : ""} onClick={() => onTab(tb.id)}>
+              {t(tb.label, tb.ar)}
             </button>
           ))}
         </div>

@@ -205,8 +205,10 @@ export const DAMAGE_NAMES_AR: Record<DamageType, string> = {
 
 export type Severity = 1 | 2 | 3;
 export const SEVERITY_NAMES_AR: Record<Severity, string> = { 1: "خفيف", 2: "متوسط", 3: "شديد" };
+export const SEVERITY_NAMES_EN: Record<Severity, string> = { 1: "light", 2: "medium", 3: "severe" };
 export type Escalation = "urgent" | "high" | "medium" | "low";
 export const ESCALATION_NAMES_AR: Record<Escalation, string> = { urgent: "عاجل", high: "مرتفع", medium: "متوسط", low: "منخفض" };
+export const ESCALATION_NAMES_EN: Record<Escalation, string> = { urgent: "Urgent", high: "High", medium: "Medium", low: "Low" };
 export const ESCALATION_ORDER: Record<Escalation, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
 export type CaptureStatus = "queued" | "uploaded" | "processing" | "analyzed" | "failed";
 export type ReviewStatus = "pending" | "accepted" | "corrected" | "rejected";

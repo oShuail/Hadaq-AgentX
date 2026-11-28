@@ -7,6 +7,7 @@ import type { SurveyPhoto } from "../twin3d/surveyWalls";
 import type { Callout } from "../twin3d/focus";
 import type { AttentionItem } from "../twin/WallZones";
 import type { Escalation, WallSpec } from "../types/contracts";
+import { st } from "../twin3d/sceneLang";
 
 export type Selection = TwinSelection;
 // a camera view, or "twin:<building id>" to fly to one of the twin buildings (the Priority list)
@@ -39,7 +40,7 @@ export default function SiteMap(props: Props) {
   const twinRef = useRef<Twin | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
-  const [status, setStatus] = useState<{ loading: boolean; message: string; error?: boolean }>({ loading: true, message: "Starting" });
+  const [status, setStatus] = useState<{ loading: boolean; message: string; error?: boolean }>({ loading: true, message: st("Starting", "جاري البدء") });
   const [ready, setReady] = useState(false);
 
   // Build the twin once.
@@ -61,7 +62,7 @@ export default function SiteMap(props: Props) {
     twin.setTime(p.time);
     twin.load(p.wall, p.buildingId, FOCUS_MODEL_URL).catch((err) => {
       console.error("Twin failed to load", err);
-      setStatus({ loading: false, error: true, message: `The 3D model failed to load: ${String(err)}` });
+      setStatus({ loading: false, error: true, message: `${st("The 3D model failed to load:", "تعذر تحميل النموذج ثلاثي الأبعاد:")} ${String(err)}` });
     });
     if (import.meta.env.DEV) Object.assign(window, { __twin: twin }); // console debugging
     return () => {

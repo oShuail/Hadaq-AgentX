@@ -539,3 +539,8 @@ button.back { display: inline-flex; align-items: center; gap: 6px; padding: 8px 
 .forecast-card .verdict { margin: 4px 0 2px; color: var(--t-text); }
 .forecast-card .coupled, .forecast-card .assumed { margin: 2px 0 0; color: var(--t-muted); font-size: 11px; }
 .forecast-card .err { color: #f0d0d0; }
+
+/* O5: finding marks on the survey photo on the 3D wall; a click opens the review page */
+.survey-mark { pointer-events: auto; cursor: pointer; min-width: 26px; height: 20px; padding: 0 5px; border-radius: 10px; border: 2px solid var(--esc, #b8a58f); background: rgba(33, 22, 14, 0.85); color: #f4e8d6; font: 600 11px/16px system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+.survey-mark:hover { background: var(--esc, #b8a58f); color: #21160e; }
+.survey-mark.rejected { opacity: 0.45; text-decoration: line-through; }

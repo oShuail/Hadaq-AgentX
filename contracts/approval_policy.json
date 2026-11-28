@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "about_en": "Which agent actions run on their own and which wait for a person, built from DGDA's answers to the teams (At-Turaif Q&A: Q4, Q7, Q11, Q14). The agent classifies and raises; it never decides. The core API applies this file (services/core ApprovalService) and the web shows it on the Approvals tab.",
+  "about_ar": "أي أفعال الوكيل تتم تلقائياً وأيها تنتظر قرار شخص، مبنية على إجابات الهيئة للفرق (أسئلة الطريف: س4، س7، س11، س14). الوكيل يصنّف ويرفع ولا يقرر.",
+  "roles": {
+    "conservator": {
+      "en": "Conservation engineer",
+      "ar": "مهندس الترميم",
+      "duty_en": "Reviews the damage map, approves the work orders after a field check, assesses urgent cases on site (Q4, Q7, Q14).",
+      "duty_ar": "يراجع خريطة التلف ويعتمد أوامر العمل بعد الفحص الميداني ويقيّم الحالات العاجلة ميدانياً (س4، س7، س14)."
+    },
+    "site_manager": {
+      "en": "Site manager",
+      "ar": "مدير الموقع",
+      "duty_en": "Takes the final decision to close an area or intervene urgently, and schedules the work before the rain season (Q14).",
+      "duty_ar": "يتخذ القرار النهائي بعزل المنطقة أو التدخل العاجل ويجدول الأعمال قبل موسم الأمطار (س14)."
+    }
+  },
+  "actions": [
+    {
+      "id": "detect_damage",
+      "en": "Detect and classify damage in a field photo",
+      "ar": "كشف التلف وتصنيفه في صورة الماسح",
+      "approvers": [],
+      "notify": [],
+      "why_en": "Detection is the agent's job; every finding still goes to the conservator's review before it counts.",
+      "why_ar": "الكشف مهمة الوكيل، وكل نتيجة تمر على مراجعة مهندس الترميم قبل اعتمادها.",
+      "source": "Q4, Q9"
+    },
+    {
+      "id": "hide_faces",
+      "en": "Hide the faces of people in photos",
+      "ar": "إخفاء وجوه الأشخاص في الصور",
+      "approvers": [],
+      "notify": [],
+      "why_en": "A privacy rule of the challenge: always on, nothing to decide.",
+      "why_ar": "قاعدة خصوصية في التحدي: تعمل دائماً ولا تحتاج قرار.",
+      "source": "Challenge criteria (privacy)"
+    },
+    {
+      "id": "set_priority",
+      "en": "Rank the findings and classify urgent, high, medium or low",
+      "ar": "ترتيب النتائج وتصنيفها عاجل أو مرتفع أو متوسط أو منخفض",
+      "approvers": [],
+      "notify": [],
+      "why_en": "DGDA: the agent's role is to classify the case and raise it, not to decide.",
+      "why_ar": "الهيئة: دور الوكيل أن يصنف الحالة ويرفعها، لا أن يقرر.",
+      "source": "Q4, Q14"
+    },
+    {
+      "id": "draft_work_order",
+      "en": "Draft work orders from the treatment library",
+      "ar": "صياغة مسودات أوامر العمل من مكتبة المعالجات",
+      "approvers": [],
+      "notify": [],
+      "why_en": "A draft is not a decision: it is final only after the specialist's field check (approve_inspection).",
+      "why_ar": "المسودة ليست قراراً، ولا تُعتمد إلا بعد الفحص الميداني من المختص.",
+      "source": "Q4, Q7"
+    },
+    {
+      "id": "run_simulation",
+      "en": "Run a weather or what-if simulation",
+      "ar": "تشغيل محاكاة طقس أو سيناريو",
+      "approvers": [],
+      "notify": [],
+      "why_en": "A model run changes nothing on the wall.",
+      "why_ar": "تشغيل النموذج لا يغير شيئاً في الجدار.",
+      "source": "Hadaq"
+    },
+    {
+      "id": "log_low",
+      "en": "Low: watch it at the next survey",
+      "ar": "منخفض: مراقبة في المسح القادم",
+      "approvers": [],
+      "notify": [],
+      "why_en": "DGDA's action for low is to watch it at the next survey.",
+      "why_ar": "إجراء الهيئة للمنخفض: مراقبة في المسح القادم.",
+      "source": "Q14"
+    },
+    {
+      "id": "plan_medium",
+      "en": "Medium: add to the routine maintenance plan",
+      "ar": "متوسط: إدراجه في خطة الصيانة الدورية",
+      "approvers": [],
+      "notify": ["site_manager"],
+      "why_en": "DGDA's action for medium is the routine plan; the site manager is told so it lands in the plan.",
+      "why_ar": "إجراء الهيئة للمتوسط: خطة الصيانة الدورية، ويُبلَّغ مدير الموقع ليدرجه.",
+      "source": "Q14"
+    },
+    {
+      "id": "approve_inspection",
+      "en": "Approve the damage map and the work-order drafts",
+      "ar": "اعتماد خريطة التلف ومسودات أوامر العمل",
+      "approvers": ["conservator"],
+      "notify": ["conservator"],
+      "decide_on": "review_page",
+      "why_en": "DGDA: the specialist reviews and approves the damage map; a work order is final only after the specialist's field check.",
+      "why_ar": "الهيئة: خريطة التلف يراجعها المختص ويعتمدها، وأمر العمل لا يُعتمد إلا بعد الفحص الميداني من المختص.",
+      "source": "Q4, Q7"
+    },
+    {
+      "id": "suspected_referral",
+      "en": "Refer a suspected structural deformation or incompatible repair to a specialist",
+      "ar": "إحالة اشتباه تشوه إنشائي أو ترميم غير متوافق للمختص",
+      "approvers": ["conservator"],
+      "notify": ["conservator"],
+      "why_en": "DGDA: these cannot be confirmed from one photo; the agent flags them as suspected and refers them.",
+      "why_ar": "الهيئة: لا يمكن الجزم بها من صورة واحدة، فيشير الوكيل للاشتباه ويحيلها للمختص.",
+      "source": "Q11"
+    },
+    {
+      "id": "urgent_escalation",
+      "en": "Urgent: notify, close the area to visitors, temporary shoring, inspect within 24 to 48 hours",
+      "ar": "عاجل: إبلاغ فوري، وعزل المنطقة عن الزوار، وتدعيم مؤقت، ومعاينة خلال 24–48 ساعة",
+      "approvers": ["conservator", "site_manager"],
+      "notify": ["conservator", "site_manager"],
+      "why_en": "DGDA: the conservation specialist assesses the case on site; the final decision to close the area or intervene is the site management's.",
+      "why_ar": "الهيئة: أخصائي الترميم يقيّم الحالة ميدانياً، والقرار النهائي بعزل المنطقة أو التدخل العاجل لإدارة الموقع.",
+      "source": "Q14"
+    },
+    {
+      "id": "high_before_rain",
+      "en": "High: treat at the earliest chance, before the rain season",
+      "ar": "مرتفع: معالجة في أقرب فرصة وقبل موسم الأمطار",
+      "approvers": ["site_manager"],
+      "notify": ["conservator", "site_manager"],
+      "why_en": "DGDA: active damage or an active water source is treated before the rain season; scheduling is the site manager's.",
+      "why_ar": "الهيئة: التلف النشط أو مصدر الماء النشط يعالج قبل موسم الأمطار، والجدولة لمدير الموقع.",
+      "source": "Q4, Q14"
+    },
+    {
+      "id": "forecast_crossing",
+      "en": "Prevent: the 7-day forecast puts wall zones above the critical moisture",
+      "ar": "وقاية: توقعات الأيام السبعة تضع مناطق من الجدار فوق حد الرطوبة الحرج",
+      "approvers": ["site_manager"],
+      "notify": ["conservator", "site_manager"],
+      "why_en": "Water-related damage is treated before the rain (DGDA). Only a real or cached forecast raises this, never a made-up storm.",
+      "why_ar": "التلف المرتبط بالماء يعالج قبل المطر (الهيئة). يُرفع فقط من توقعات حقيقية أو محفوظة، لا من عاصفة مفترضة.",
+      "source": "Q4, Q14"
+    },
+    {
+      "id": "agent_recommendation",
+      "en": "A recommendation or damage report from the chat agent",
+      "ar": "توصية أو تقرير تلف من وكيل المحادثة",
+      "approvers": ["conservator"],
+      "notify": ["conservator"],
+      "why_en": "Every recommendation waits for the conservation expert; the agent never says an intervention is done.",
+      "why_ar": "كل توصية تنتظر مختص الترميم، والوكيل لا يقول إن التدخل تم.",
+      "source": "Q7, Q14"
+    },
+    {
+      "id": "work_orders_approved",
+      "en": "Approved work orders, ready to schedule",
+      "ar": "أوامر عمل معتمدة، جاهزة للجدولة",
+      "approvers": [],
+      "notify": ["site_manager"],
+      "why_en": "Once the conservator approves, the site manager is told so the work gets scheduled.",
+      "why_ar": "بعد اعتماد مهندس الترميم يُبلَّغ مدير الموقع لجدولة الأعمال.",
+      "source": "Q4, Q7"
+    }
+  ]
+}

@@ -6,7 +6,9 @@
         "finding",
         "review",
         "work_order",
-        "inspection"
+        "inspection",
+        "approval",
+        "notification"
       ],
       "title": "Channel",
       "type": "string"

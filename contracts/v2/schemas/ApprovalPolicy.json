@@ -1,0 +1,150 @@
+{
+  "$defs": {
+    "PolicyAction": {
+      "description": "One kind of agent action in contracts/approval_policy.json. No approvers = it runs on its own.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "en": {
+          "title": "En",
+          "type": "string"
+        },
+        "ar": {
+          "title": "Ar",
+          "type": "string"
+        },
+        "approvers": {
+          "items": {
+            "enum": [
+              "conservator",
+              "site_manager"
+            ],
+            "type": "string"
+          },
+          "title": "Approvers",
+          "type": "array"
+        },
+        "notify": {
+          "items": {
+            "enum": [
+              "conservator",
+              "site_manager"
+            ],
+            "type": "string"
+          },
+          "title": "Notify",
+          "type": "array"
+        },
+        "decide_on": {
+          "anyOf": [
+            {
+              "const": "review_page",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decide On"
+        },
+        "why_en": {
+          "title": "Why En",
+          "type": "string"
+        },
+        "why_ar": {
+          "title": "Why Ar",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "en",
+        "ar",
+        "why_en",
+        "why_ar",
+        "source"
+      ],
+      "title": "PolicyAction",
+      "type": "object"
+    },
+    "PolicyRole": {
+      "properties": {
+        "en": {
+          "title": "En",
+          "type": "string"
+        },
+        "ar": {
+          "title": "Ar",
+          "type": "string"
+        },
+        "duty_en": {
+          "title": "Duty En",
+          "type": "string"
+        },
+        "duty_ar": {
+          "title": "Duty Ar",
+          "type": "string"
+        }
+      },
+      "required": [
+        "en",
+        "ar",
+        "duty_en",
+        "duty_ar"
+      ],
+      "title": "PolicyRole",
+      "type": "object"
+    }
+  },
+  "description": "contracts/approval_policy.json (GET /api/v2/approvals/policy).",
+  "properties": {
+    "version": {
+      "title": "Version",
+      "type": "integer"
+    },
+    "about_en": {
+      "title": "About En",
+      "type": "string"
+    },
+    "about_ar": {
+      "title": "About Ar",
+      "type": "string"
+    },
+    "roles": {
+      "additionalProperties": {
+        "$ref": "#/$defs/PolicyRole"
+      },
+      "propertyNames": {
+        "enum": [
+          "conservator",
+          "site_manager"
+        ]
+      },
+      "title": "Roles",
+      "type": "object"
+    },
+    "actions": {
+      "items": {
+        "$ref": "#/$defs/PolicyAction"
+      },
+      "title": "Actions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "about_en",
+    "about_ar",
+    "roles",
+    "actions"
+  ],
+  "title": "ApprovalPolicy",
+  "type": "object"
+}

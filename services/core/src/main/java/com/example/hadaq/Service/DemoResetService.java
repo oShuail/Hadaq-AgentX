@@ -2,9 +2,11 @@ package com.example.hadaq.Service;
 
 import com.example.hadaq.Api.ApiException;
 import com.example.hadaq.Enum.InspectionStatus;
+import com.example.hadaq.Repository.ApprovalRequestRepository;
 import com.example.hadaq.Repository.CaptureRepository;
 import com.example.hadaq.Repository.FindingRepository;
 import com.example.hadaq.Repository.InspectionRepository;
+import com.example.hadaq.Repository.NotificationRepository;
 import com.example.hadaq.Repository.SurveyRepository;
 import com.example.hadaq.Repository.WorkOrderRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +23,7 @@ import java.util.stream.Stream;
 
 /*
  * Demo reset (T4) while the core API runs: POST /api/v2/demo/reset. Empties the v2 demo data (work orders, findings,
- * captures, inspections, surveys) and the uploaded capture files, keeps the registry, and seeds the first survey again,
+ * captures, inspections, surveys, approvals, notifications) and the uploaded capture files, keeps the registry, and seeds the first survey again,
  * so every demo starts the same. Only when DEMO_ENABLED=true. With the API stopped: tools/demo_reset.sh does the same.
  */
 @Slf4j
@@ -33,6 +35,8 @@ public class DemoResetService {
     private final CaptureRepository captureRepository;
     private final InspectionRepository inspectionRepository;
     private final SurveyRepository surveyRepository;
+    private final ApprovalRequestRepository approvalRepository;
+    private final NotificationRepository notificationRepository;
     private final SurveyService surveyService;
     private final LiveService liveService;
     private final TransactionTemplate transactions;
@@ -41,7 +45,8 @@ public class DemoResetService {
 
     public DemoResetService(WorkOrderRepository workOrderRepository, FindingRepository findingRepository,
                             CaptureRepository captureRepository, InspectionRepository inspectionRepository,
-                            SurveyRepository surveyRepository, SurveyService surveyService, LiveService liveService,
+                            SurveyRepository surveyRepository, ApprovalRequestRepository approvalRepository,
+                            NotificationRepository notificationRepository, SurveyService surveyService, LiveService liveService,
                             TransactionTemplate transactions,
                             @Value("${hadaq.demo.enabled:true}") boolean demoEnabled,
                             @Value("${hadaq.capture-dir:./data/captures}") String captureDir) {
@@ -50,6 +55,8 @@ public class DemoResetService {
         this.captureRepository = captureRepository;
         this.inspectionRepository = inspectionRepository;
         this.surveyRepository = surveyRepository;
+        this.approvalRepository = approvalRepository;
+        this.notificationRepository = notificationRepository;
         this.surveyService = surveyService;
         this.liveService = liveService;
         this.transactions = transactions;
@@ -68,11 +75,15 @@ public class DemoResetService {
             cleared.put("captures", captureRepository.count());
             cleared.put("inspections", inspectionRepository.count());
             cleared.put("surveys", surveyRepository.count());
+            cleared.put("approvals", approvalRepository.count());
+            cleared.put("notifications", notificationRepository.count());
             workOrderRepository.deleteAllInBatch();
             findingRepository.deleteAllInBatch();
             captureRepository.deleteAllInBatch();
             inspectionRepository.deleteAllInBatch();
             surveyRepository.deleteAllInBatch();
+            approvalRepository.deleteAllInBatch();
+            notificationRepository.deleteAllInBatch();
         });
         cleared.put("files", deleteCaptureFiles());
         surveyService.seed();  // the first survey, with no shots
@@ -83,6 +94,9 @@ public class DemoResetService {
         live.put("status", InspectionStatus.OPEN);
         live.put("reset", true);
         liveService.broadcast(LiveService.INSPECTION, live);
+        Map<String, Object> cleanSlate = new LinkedHashMap<>();
+        cleanSlate.put("reset", true);
+        liveService.broadcast(LiveService.APPROVAL, cleanSlate);
         log.info("Demo reset: {}", cleared);
 
         Map<String, Object> out = new LinkedHashMap<>();

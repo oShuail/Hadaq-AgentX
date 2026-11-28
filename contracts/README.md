@@ -158,6 +158,8 @@ Phase 2 adds field inspections: the surveyor app uploads a capture, the AI worke
 | `fnd_` | Finding (one damage on one capture) |
 | `wo_` | Work order draft |
 | `ins_` | Inspection (one wall in one survey) |
+| `apr_` | Approval request (one action of the agent) |
+| `ntf_` | Notification (to the conservator or the site manager) |
 
 ### Enums
 
@@ -199,9 +201,24 @@ Phase 2 adds field inspections: the surveyor app uploads a capture, the AI worke
 | GET | `/site/priority` | Web | | `[SitePriorityRow]`, urgent first, then by days since the last survey |
 | POST | `/simulations` | Web, agent | v1 `SimulationRequest` | Forwarded to the simulation service (:8200) |
 | GET | `/evidence/{id}` | Web, agent | | The record behind any v2 ID |
-| WS | `/ws/live` | Web, app | | `{channel, data}`. New channels: `capture`, `finding`, `review`, `work_order`, `inspection` (see `contracts.ts`) |
+| GET | `/approvals/policy` | Web | | `ApprovalPolicy` (`contracts/approval_policy.json`) |
+| GET | `/approvals?status=pending\|auto_done\|approved\|rejected\|all` | Web | | `[ApprovalRequest]`, newest first |
+| POST | `/approvals/{id}/decision` | Web (the role whose turn it is) | `DecisionRequest` | The updated `ApprovalRequest`; 403 not your turn, 409 decided, automatic, or decided on the review page (`approve_inspection`) |
+| GET | `/notifications?role=conservator\|site_manager&unread=true` | Web | | `[Notification]`, newest first |
+| POST | `/notifications/{id}/read`, `/notifications/read-all?role=` | Web | | |
+| WS | `/ws/live` | Web, app | | `{channel, data}`. New channels: `capture`, `finding`, `review`, `work_order`, `inspection`, `approval`, `notification` (see `contracts.ts`) |
 
 Every request carries `X-Hadaq-User: surveyor | conservator | site_manager` (hackathon only, no real auth). JSON fields stay `snake_case`.
+
+### Human in the loop (approvals)
+
+`contracts/approval_policy.json` lists every kind of agent action, who approves it (in order) and who is told, with the DGDA question it comes from. The agent classifies and raises; people decide (DGDA Q14).
+
+| Runs on its own (logged as `auto_done`) | Waits for people (`pending`) |
+| --- | --- |
+| Detect damage, hide faces, rank and classify, draft work orders, run a simulation, low (watch next survey), medium (routine plan; the site manager is told) | Damage map and work orders: conservator, on the review page (Q4, Q7) · Urgent: conservator assesses on site, then the site manager decides (Q14) · High, before the rain: site manager (Q14) · 7-day forecast above critical (real forecast only): site manager · Suspected deformation or incompatible repair: conservator (Q11) · The chat agent's recommendations: conservator |
+
+The core files an `ApprovalRequest` (`apr_`) for each and a `Notification` (`ntf_`) per person told: in the dashboard (live channel `notification`) and, with `NOTIFY_WEBHOOK_URL` set, on that webhook (`{"text": ..., "role", "title_en", "title_ar", "link", ...}`; Slack and Teams read `text`). `conservator` is the conservation engineer (مهندس الترميم), `site_manager` the site manager (مدير الموقع).
 
 ### AI worker (Abdurhmn, Omar), `http://<laptop-ip>:8100`
 

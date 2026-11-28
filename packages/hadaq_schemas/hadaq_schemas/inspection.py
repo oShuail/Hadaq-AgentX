@@ -84,7 +84,10 @@ CitationStatus = Literal["approved_library", "team_proposal"]
 Scale = Literal["absolute", "relative"]
 
 # Live channels added in v2 (the v1 channels stay as they are).
-LiveChannelV2 = Literal["capture", "finding", "review", "work_order", "inspection"]
+LiveChannelV2 = Literal["capture", "finding", "review", "work_order", "inspection", "approval", "notification"]
+# Human in the loop (contracts/approval_policy.json): the people who approve the agent's actions
+ApproverRole = Literal["conservator", "site_manager"]
+ApprovalStatus = Literal["auto_done", "pending", "approved", "rejected"]
 
 
 # ---------------------------------------------------------------- helpers
@@ -482,9 +485,113 @@ class SitePriorityRow(BaseModel):
     last_survey_at: datetime | None = None  # None = never surveyed
 
 
+# ---------------------------------------------------------------- human in the loop (approvals)
+
+
+class PolicyRole(BaseModel):
+    en: str
+    ar: str
+    duty_en: str
+    duty_ar: str
+
+
+class PolicyAction(BaseModel):
+    """One kind of agent action in contracts/approval_policy.json. No approvers = it runs on its own."""
+
+    id: str
+    en: str
+    ar: str
+    approvers: list[ApproverRole] = Field(default_factory=list)  # in order: each one decides in turn
+    notify: list[ApproverRole] = Field(default_factory=list)
+    decide_on: Literal["review_page"] | None = None  # decided elsewhere (the inspection's review page)
+    why_en: str
+    why_ar: str
+    source: str  # DGDA Q&A question numbers
+
+
+class ApprovalPolicy(BaseModel):
+    """contracts/approval_policy.json (GET /api/v2/approvals/policy)."""
+
+    version: int
+    about_en: str
+    about_ar: str
+    roles: dict[ApproverRole, PolicyRole]
+    actions: list[PolicyAction]
+
+    @model_validator(mode="after")
+    def _unique_ids(self) -> "ApprovalPolicy":
+        ids = [a.id for a in self.actions]
+        if len(ids) != len(set(ids)):
+            raise ValueError("action ids must be unique")
+        return self
+
+
+class ApprovalDecision(BaseModel):
+    role: ApproverRole
+    decision: Literal["approved", "rejected"]
+    note: str | None = None
+    at: datetime
+
+
+class ApprovalRequest(BaseModel):
+    """GET /api/v2/approvals: one action of the agent, done on its own (auto_done) or waiting for people (pending).
+
+    The next approver is approvers[step]; every decision is kept in decisions. apr_ + 12 hex."""
+
+    approval_id: str = Field(default_factory=lambda: new_id("apr"))
+    action_id: str  # an id from the policy
+    status: ApprovalStatus
+    building_id: str
+    wall_id: str | None = None
+    zone_ids: list[str] = Field(default_factory=list)
+    escalation: Escalation | None = None
+    title_en: str
+    title_ar: str
+    detail_en: str | None = None
+    detail_ar: str | None = None
+    approvers: list[ApproverRole] = Field(default_factory=list)
+    step: int = 0
+    next_approver: ApproverRole | None = None  # None once decided, or for auto_done
+    decisions: list[ApprovalDecision] = Field(default_factory=list)
+    link: str | None = None  # where to act, e.g. /inspection/ins_...
+    inspection_id: str | None = None
+    capture_id: str | None = None
+    finding_ids: list[str] = Field(default_factory=list)
+    event_id: str | None = None
+    run_id: str | None = None
+    created_at: datetime = Field(default_factory=now_utc)
+    decided_at: datetime | None = None
+
+
+class DecisionRequest(BaseModel):
+    """POST /api/v2/approvals/{id}/decision, by the role whose turn it is (X-Hadaq-User)."""
+
+    decision: Literal["approved", "rejected"]
+    note: str | None = None
+
+
+class Notification(BaseModel):
+    """GET /api/v2/notifications?role=...: what the engineer or the site manager is told. ntf_ + 12 hex."""
+
+    notification_id: str = Field(default_factory=lambda: new_id("ntf"))
+    role: ApproverRole
+    approval_id: str | None = None
+    level: Literal["info", "action", "urgent"]
+    title_en: str
+    title_ar: str
+    body_en: str | None = None
+    body_ar: str | None = None
+    link: str | None = None
+    created_at: datetime = Field(default_factory=now_utc)
+    read_at: datetime | None = None
+
+
 class LiveMessageV2(BaseModel):
     channel: LiveChannelV2
     data: dict[str, Any]
 
 
-V2_ID_PREFIXES = {"srv": "survey", "cap": "capture", "fnd": "finding", "wo": "work_order", "ins": "inspection"}
+V2_ID_PREFIXES = {
+    "srv": "survey", "cap": "capture", "fnd": "finding", "wo": "work_order", "ins": "inspection",
+    "apr": "approval", "ntf": "notification",
+}

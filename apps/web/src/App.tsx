@@ -21,6 +21,9 @@ import { useSitePriority } from "./state/useSitePriority";
 import TimeBar from "./TimeBar";
 import ForecastCard from "./hud/ForecastCard";
 import SimulationPanel from "./hud/SimulationPanel";
+import ApprovalsPanel from "./hud/ApprovalsPanel";
+import NotificationBell, { NotificationToast } from "./hud/NotificationBell";
+import { useApprovals } from "./state/useApprovals";
 import { useDisasterSim } from "./state/useDisasterSim";
 import { useForecast } from "./state/useForecast";
 import { useSurveyWall } from "./state/useSurveyWall";
@@ -47,6 +50,7 @@ const TAB_TITLES: Record<Tab, [string, string]> = {
   activity: ["Activity", "النشاط"],
   priority: ["Priority", "الأولويات"],
   simulation: ["Disaster simulation", "محاكاة الكوارث"],
+  approvals: ["Approvals", "الموافقات"],
 };
 
 // Three pages: the map (/), a building's own twin page (/building/<id>) and the conservator's review of one field
@@ -94,6 +98,12 @@ export default function App() {
   };
   const openPage = (twinId: string) => navigate(`/building/${encodeURIComponent(twinId)}`);
   const openInspection = (inspectionId: string) => navigate(`/inspection/${encodeURIComponent(inspectionId)}`);
+  // a link from an approval or a notification: a page, the simulation (a forecast), or the Approvals tab
+  const openLink = (link: string | null) => {
+    if (link && (link.startsWith("/inspection/") || link.startsWith("/building/"))) return navigate(link);
+    if (link === "/") return setTab("simulation");
+    setTab("approvals");
+  };
   const back = () => (window.history.state?.from === "app" ? window.history.back() : navigate("/"));
 
   // Qasr Salwa (or one of its wall zones) is selected: its wall grid, risk labels and reading cards show on the map.
@@ -119,6 +129,8 @@ export default function App() {
 
   // the Simulation tab: its run colours the wall while the tab is open
   const disaster = useDisasterSim();
+  // human in the loop: the agent's actions, the engineer's and the site manager's decisions and notifications
+  const approvals = useApprovals();
   const simActive = tab === "simulation" && disaster.status === "done" && !!disaster.result;
 
   const zoneColors = useMemo(() => {
@@ -215,6 +227,8 @@ export default function App() {
         />
       )}
       {route.page === "inspection" && <InspectionPage inspectionId={route.id} onBack={back} />}
+      {/* new notifications for the engineer or the site manager, on every page */}
+      <NotificationToast approvals={approvals} onOpen={openLink} />
       {/* The map stays loaded (and paused) while a building page is open, so going back is instant. */}
       <div className={`app hud${tab !== "explore" ? " with-panel" : ""}`} style={pageOpen ? { display: "none" } : undefined}>
         <SiteMap
@@ -237,13 +251,18 @@ export default function App() {
           onCoordinate={(lon, lat, h) => setCoordinate(`lon ${lon.toFixed(6)}, lat ${lat.toFixed(6)}, height ${h.toFixed(1)} m`)}
         />
 
-        <BrandTower tab={tab} onTab={(t) => setTab((cur) => (cur === t && t !== "explore" ? "explore" : t))} />
+        <BrandTower
+          tab={tab}
+          onTab={(t) => setTab((cur) => (cur === t && t !== "explore" ? "explore" : t))}
+          badges={{ approvals: approvals.mine.length }}
+        />
 
         <LayersMenu
           connected={live.connected}
           layers={layers}
           setLayer={(id, on) => setLayers((l) => ({ ...l, [id]: on }))}
           stats={stats}
+          extra={<NotificationBell approvals={approvals} onOpen={openLink} />}
         />
 
         <ViewsTower view={view} onView={go} stats={stats} />
@@ -264,6 +283,7 @@ export default function App() {
               )}
               {tab === "agent" && <AgentChat buildingId={live.building?.building.id ?? BUILDING_ID} />}
               {tab === "priority" && <PriorityPanel priority={priority} onFly={flyToBuilding} />}
+              {tab === "approvals" && <ApprovalsPanel approvals={approvals} onOpen={openLink} />}
               {tab === "simulation" && (
                 <SimulationPanel
                   sim={disaster}

@@ -1,0 +1,30 @@
+{
+  "description": "POST /api/v2/approvals/{id}/decision, by the role whose turn it is (X-Hadaq-User).",
+  "properties": {
+    "decision": {
+      "enum": [
+        "approved",
+        "rejected"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "note": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Note"
+    }
+  },
+  "required": [
+    "decision"
+  ],
+  "title": "DecisionRequest",
+  "type": "object"
+}

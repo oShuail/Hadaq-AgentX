@@ -1,0 +1,275 @@
+{
+  "$defs": {
+    "ApprovalDecision": {
+      "properties": {
+        "role": {
+          "enum": [
+            "conservator",
+            "site_manager"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "approved",
+            "rejected"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "decision",
+        "at"
+      ],
+      "title": "ApprovalDecision",
+      "type": "object"
+    }
+  },
+  "description": "GET /api/v2/approvals: one action of the agent, done on its own (auto_done) or waiting for people (pending).\n\nThe next approver is approvers[step]; every decision is kept in decisions. apr_ + 12 hex.",
+  "properties": {
+    "approval_id": {
+      "title": "Approval Id",
+      "type": "string"
+    },
+    "action_id": {
+      "title": "Action Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "auto_done",
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "building_id": {
+      "title": "Building Id",
+      "type": "string"
+    },
+    "wall_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Wall Id"
+    },
+    "zone_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Zone Ids",
+      "type": "array"
+    },
+    "escalation": {
+      "anyOf": [
+        {
+          "enum": [
+            "urgent",
+            "high",
+            "medium",
+            "low"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Escalation"
+    },
+    "title_en": {
+      "title": "Title En",
+      "type": "string"
+    },
+    "title_ar": {
+      "title": "Title Ar",
+      "type": "string"
+    },
+    "detail_en": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detail En"
+    },
+    "detail_ar": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detail Ar"
+    },
+    "approvers": {
+      "items": {
+        "enum": [
+          "conservator",
+          "site_manager"
+        ],
+        "type": "string"
+      },
+      "title": "Approvers",
+      "type": "array"
+    },
+    "step": {
+      "default": 0,
+      "title": "Step",
+      "type": "integer"
+    },
+    "next_approver": {
+      "anyOf": [
+        {
+          "enum": [
+            "conservator",
+            "site_manager"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Next Approver"
+    },
+    "decisions": {
+      "items": {
+        "$ref": "#/$defs/ApprovalDecision"
+      },
+      "title": "Decisions",
+      "type": "array"
+    },
+    "link": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Link"
+    },
+    "inspection_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Inspection Id"
+    },
+    "capture_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Capture Id"
+    },
+    "finding_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Finding Ids",
+      "type": "array"
+    },
+    "event_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Event Id"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Run Id"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "decided_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Decided At"
+    }
+  },
+  "required": [
+    "action_id",
+    "status",
+    "building_id",
+    "title_en",
+    "title_ar"
+  ],
+  "title": "ApprovalRequest",
+  "type": "object"
+}

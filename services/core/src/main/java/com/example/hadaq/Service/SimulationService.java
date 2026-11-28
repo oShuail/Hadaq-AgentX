@@ -28,7 +28,9 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 // POST /simulations (v1 and /api/v2) runs Basma's moisture model in the background: on her simulation service when
@@ -129,6 +131,9 @@ public class SimulationService {
             payload.put("scenario", request.scenario());
             payload.put("requested_by", request.requestedBy());
             payload.put("engine_source", engineSource);  // sim_service, java_fallback or java
+            // for the approvals (ApprovalService): which weather ran and which zones reach the critical moisture
+            payload.put("weather_provenance", result.path("weather_provenance").asString(""));
+            payload.put("critical_zones", criticalZones(result));
             eventService.handle(EventService.create(EventType.SIMULATION_DONE, request.buildingId(),
                     EventSource.SIMULATION, Provenance.MODEL_OUTPUT, payload), true);
         } catch (Exception exception) {
@@ -181,6 +186,30 @@ public class SimulationService {
             ((ArrayNode) node.get("assumptions")).add(note);
         }
         return node;
+    }
+
+    // zones that reach the critical moisture: first_critical_hour from the simulation service, else the hourly values
+    static List<String> criticalZones(JsonNode result) {
+        List<String> zones = new ArrayList<>();
+        JsonNode first = result.path("first_critical_hour");
+        if (first.isObject()) {
+            for (Map.Entry<String, JsonNode> e : first.properties()) {
+                if (e.getValue() != null && e.getValue().isNumber()) {
+                    zones.add(e.getKey());
+                }
+            }
+            return zones;
+        }
+        double threshold = result.path("threshold").asDouble(Double.MAX_VALUE);
+        for (Map.Entry<String, JsonNode> e : result.path("zones").properties()) {
+            for (JsonNode v : e.getValue()) {
+                if (v.asDouble() >= threshold) {
+                    zones.add(e.getKey());
+                    break;
+                }
+            }
+        }
+        return zones;
     }
 
     private void finish(String runId, JsonNode result, String error) {

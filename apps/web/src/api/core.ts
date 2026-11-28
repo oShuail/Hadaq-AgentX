@@ -2,7 +2,12 @@
 // with the X-Hadaq-User header (hackathon only, no real auth). The review and the approval need "conservator".
 import { CORE_URL } from "../config";
 import type {
+  ApprovalPolicy,
+  ApprovalRequest,
+  ApproverRole,
+  DecisionRequest,
   Finding,
+  HadaqNotification,
   Inspection,
   Registry,
   ReviewRequest,
@@ -90,5 +95,14 @@ export const core = {
       method: "POST",
       body: JSON.stringify({ building_id: buildingId, wall_id: wallId, scenario, weather, requested_by: requestedBy }),
     }),
+  // human in the loop: the agent's actions, the policy, a decision by the role whose turn it is, and notifications
+  approvalPolicy: () => call<ApprovalPolicy>("/approvals/policy", "conservator"),
+  approvals: (status: "all" | "pending" = "all") => call<ApprovalRequest[]>(`/approvals?status=${status}&limit=200`, "conservator"),
+  decide: (approvalId: string, role: ApproverRole, request: DecisionRequest) =>
+    call<ApprovalRequest>(`/approvals/${encodeURIComponent(approvalId)}/decision`, role, { method: "POST", body: JSON.stringify(request) }),
+  notifications: (role: ApproverRole) => call<HadaqNotification[]>(`/notifications?role=${role}&limit=50`, role),
+  readNotification: (id: string, role: ApproverRole) =>
+    call<HadaqNotification>(`/notifications/${encodeURIComponent(id)}/read`, role, { method: "POST" }),
+  readAllNotifications: (role: ApproverRole) => call<{ marked: number }>(`/notifications/read-all?role=${role}`, role, { method: "POST" }),
   simulation: (runId: string) => call<SimulationRun>(`/simulations/${encodeURIComponent(runId)}`, "site_manager", {}, CORE_URL),
 };

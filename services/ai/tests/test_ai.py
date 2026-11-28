@@ -96,3 +96,29 @@ def test_bad_photo_reports_an_error():
         server.shutdown()
     results = results_part(*received[0])
     assert results["ok"] is False and results["error"]
+
+
+def test_worker_runs_the_agent_chain():
+    """The chain is wired through hadaq_agents.chain.process: priority on every finding, cited work orders, summary."""
+    photo = np.full((2800, 4000, 3), 150, np.uint8)
+    ok, jpg = cv2.imencode(".jpg", photo)
+    received: list = []
+    server = serve(jpg.tobytes(), received)
+    base = f"http://127.0.0.1:{server.server_port}"
+    req = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+    req["file_url"], req["callback_url"] = f"{base}/photo.jpg", f"{base}/results"
+    try:
+        with TestClient(app) as client:
+            assert client.post("/ai/process", json=req).status_code == 202
+        for _ in range(100):
+            if received:
+                break
+            time.sleep(0.1)
+    finally:
+        server.shutdown()
+
+    results = CaptureResults.model_validate(results_part(*received[0]))
+    assert results.ok and results.findings and results.work_orders
+    assert all(f.priority is not None for f in results.findings)
+    assert results.summary_ar and results.summary_ar.endswith("القرار النهائي للمختص")
+    assert results.scale == "absolute" and results.px_per_m

@@ -87,23 +87,23 @@ def analyse(req: ProcessRequest) -> tuple[CaptureResults, bytes]:
         cv2.imwrite(str(path), rect.image)
         raw = detector.detect(path)
 
-    # 4. Findings in wall metres + change against earlier captures of this wall.
+    # 4. Findings in wall metres.
     findings = to_findings(raw, rect, wall, req.wall.building_id, req.capture_id, DETECTOR_NAME, SYNTHETIC)
-    label_change(findings, req.previous_findings)
+    ok, jpg = cv2.imencode(".jpg", rect.image, [cv2.IMWRITE_JPEG_QUALITY, 88])
+    rectified = jpg.tobytes() if ok else None
+    px_per_m = round(rect.px_per_m, 2)
 
-    # 5. Agent chain (O2): look-alikes, priority, work orders, verifier, summary.
-    work_orders, summary_ar, summary_en = [], None, None
+    # 5. Agent chain (O2): change, look-alikes, priority, cited work orders, verifier, summary.
     try:
-        from hadaq_agents.chain import inspect_capture
+        from hadaq_agents.chain import process as run_chain
     except ImportError:
         log.warning("hadaq_agents.chain not ready yet: sending findings only")
     else:
-        out = inspect_capture(findings, req.wall)
-        findings, work_orders, summary_ar, summary_en = out.findings, out.work_orders, out.summary_ar, out.summary_en
+        return run_chain(req, findings, detector=DETECTOR_NAME, scale=rect.scale, px_per_m=px_per_m,
+                         faces_hidden_server=privacy.faces_hidden), rectified
 
-    ok, jpg = cv2.imencode(".jpg", rect.image, [cv2.IMWRITE_JPEG_QUALITY, 88])
+    label_change(findings, req.previous_findings)
     return CaptureResults(
-        capture_id=req.capture_id, scale=rect.scale, px_per_m=round(rect.px_per_m, 2),
-        faces_hidden_server=privacy.faces_hidden, findings=findings, work_orders=work_orders,
-        summary_ar=summary_ar, summary_en=summary_en, detector=DETECTOR_NAME,
-    ), jpg.tobytes() if ok else None
+        capture_id=req.capture_id, scale=rect.scale, px_per_m=px_per_m,
+        faces_hidden_server=privacy.faces_hidden, findings=findings, detector=DETECTOR_NAME,
+    ), rectified

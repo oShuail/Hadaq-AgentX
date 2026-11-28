@@ -167,6 +167,31 @@ def main() -> int:
     check(len(orders) > 0 and all(o["citation"]["source"] and o["status"] == "draft_needs_field_check" for o in orders),
           "cited work order drafts (B1, verifier)", f"{len(orders)} drafts")
 
+    # 3b. human in the loop (contracts/approval_policy.json): the agent's work is logged, people are asked
+    def approvals_for(action_id: str) -> list[dict]:
+        for _ in range(40):
+            rows = [a for a in core.get("/api/v2/approvals?status=all", "conservator").json()
+                    if a["action_id"] == action_id and a.get("capture_id") == capture_id]
+            if rows:
+                return rows
+            time.sleep(0.1)
+        return []
+    check(any(a["status"] == "auto_done" for a in approvals_for("detect_damage")), "the agent's detection is logged, no approval")
+    review_request = approvals_for("approve_inspection")
+    check(bool(review_request) and review_request[0]["next_approver"] == "conservator",
+          "the damage map waits for the conservation engineer (approvals)")
+    urgent = approvals_for("urgent_escalation")
+    if urgent:
+        uid = urgent[0]["approval_id"]
+        check(core.post(f"/api/v2/approvals/{uid}/decision", user="site_manager", json={"decision": "approved"}).status_code == 403,
+              "urgent: the site manager waits for the engineer (403)")
+        step1 = core.post(f"/api/v2/approvals/{uid}/decision", user="conservator", json={"decision": "approved", "note": "e2e"})
+        step2 = core.post(f"/api/v2/approvals/{uid}/decision", user="site_manager", json={"decision": "approved"})
+        check(step1.json().get("next_approver") == "site_manager" and step2.json().get("status") == "approved",
+              "urgent: engineer, then site manager decide")
+    notes = core.get("/api/v2/notifications?role=conservator", "conservator").json()
+    check(len(notes) > 0, "the conservation engineer is notified", f"{len(notes)} notifications")
+
     # 4. roles and order
     one = findings[0]["finding_id"]
     check(core.patch(f"/api/v2/findings/{one}/review", "surveyor", json={"status": "accepted"}).status_code == 403,
@@ -182,6 +207,11 @@ def main() -> int:
         check(r.status_code == 200, f"review {f['finding_id']} ({body['status']})")
     approved = core.post(f"/api/v2/inspections/{inspection_id}/approve", user="conservator")
     check(approved.status_code == 200 and approved.json()["status"] == "approved", "the conservator approves")
+    closed = [a for a in core.get("/api/v2/approvals?status=all", "conservator").json()
+              if a["action_id"] == "approve_inspection" and a.get("inspection_id") == inspection_id]
+    check(bool(closed) and closed[0]["status"] == "approved", "approving the inspection closes its approval request")
+    told = core.get("/api/v2/notifications?role=site_manager", "site_manager").json()
+    check(any("ready to schedule" in n["title_en"] for n in told), "the site manager is told the work orders are ready")
 
     # 6. site manager
     rows = core.get("/api/v2/site/priority", user="site_manager").json()

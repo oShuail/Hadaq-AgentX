@@ -269,6 +269,8 @@ class Capture(CaptureMeta):
     urgent: bool = False
     error: str | None = None
     created_at: datetime = Field(default_factory=now_utc)
+    summary_ar: str | None = None  # the agent chain's summary of this capture (from CaptureResults), for the conservator
+    summary_en: str | None = None
 
 
 class CaptureAccepted(BaseModel):

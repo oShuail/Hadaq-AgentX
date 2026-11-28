@@ -118,6 +118,7 @@ export default function InspectionPage({ inspectionId, onBack }: Props) {
   const capture = mainCapture(inspection);
   const imageUrl = capture?.rectified_url ?? null;
   const urgent = urgentOpen(inspection.findings);
+  const summary = latestSummary(inspection);
   const pending = pendingCount(inspection);
   const approved = inspection.status === "approved";
   const title = `${name.ar} · ${inspection.wall_id}`;
@@ -138,6 +139,13 @@ export default function InspectionPage({ inspectionId, onBack }: Props) {
             <strong>عاجل ({urgent.length}): {urgent.map((f) => `D${numberOf.get(f.finding_id)} ${shortZone(f.zone_id)}`).join("، ")}</strong>
             <span>{URGENT_ACTION_AR}</span>
             <small dir="ltr">{URGENT_ACTION_EN} (DGDA Q14). The agent classifies and escalates; the conservator decides.</small>
+          </div>
+        )}
+
+        {summary && (
+          <div className="isummary">
+            <strong>ملخص الوكيل</strong>
+            <p>{summary}</p>
           </div>
         )}
 
@@ -265,6 +273,7 @@ function PrintReport({
   const items = numbered(inspection.findings);
   const numberOf = new Map(items.map(({ n, finding }) => [finding.finding_id, n]));
   const urgent = urgentOpen(inspection.findings);
+  const summary = latestSummary(inspection);
   const kept = inspection.work_orders.filter((o) => o.status !== "rejected");
   const approved = inspection.status === "approved";
 
@@ -275,6 +284,7 @@ function PrintReport({
         {wallLabel} · الفحص {inspection.inspection_id} · بدأ {when(inspection.started_at)} ·{" "}
         {approved ? `معتمد من ${roleAr(inspection.approved_by)} ${when(inspection.approved_at)}` : "مسودة غير معتمدة"}
       </p>
+      {summary && <p className="rsummary">ملخص الوكيل: {summary}</p>}
       {urgent.length > 0 && (
         <p className="rurgent">
           عاجل: {urgent.map((f) => `D${numberOf.get(f.finding_id)}`).join("، ")}. {URGENT_ACTION_AR}.
@@ -354,4 +364,10 @@ function WorkOrderBlock({ order: o, numberOf }: { order: WorkOrderDraft; numberO
       </p>
     </div>
   );
+}
+
+/** The agent chain's Arabic summary of the newest analysed photo in this inspection (null for the core's mock). */
+function latestSummary(inspection: Inspection): string | null {
+  const withSummary = inspection.captures.filter((c) => c.summary_ar).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return withSummary[0]?.summary_ar ?? null;
 }

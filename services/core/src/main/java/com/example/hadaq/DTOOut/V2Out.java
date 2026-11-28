@@ -50,7 +50,8 @@ public final class V2Out {
                           Provenance provenance,
                           String captureId, CaptureStatus status, String inspectionId, String fileUrl,
                           String rectifiedUrl, Double pxPerM, Scale scale, Integer facesHiddenServer,
-                          int findingsCount, boolean urgent, String error, Instant createdAt) {
+                          int findingsCount, boolean urgent, String error, Instant createdAt,
+                          String summaryAr, String summaryEn) {
     }
 
     // 202 of POST /api/v2/captures (also for a repeated client_uuid, with duplicate = true)

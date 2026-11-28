@@ -5,6 +5,8 @@
 // wall's base on the ground, +Y up, +X straight out of the facade, +Z along the wall towards base_line.start.
 // Its outline in model metres sits next to it as <model>.footprint.json.
 import * as THREE from "three";
+
+import { st } from "./sceneLang";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { Line2 } from "three/addons/lines/Line2.js";
 import { LineGeometry } from "three/addons/lines/LineGeometry.js";
@@ -83,7 +85,7 @@ const BOX_OFFSET = 0.6;
 export interface Callout {
   zoneId: string;
   title: string; // e.g. "R1C3"
-  rows: { label: string; value: string; unit: string; tag: "REAL" | "SIM" | ""; fault?: boolean }[];
+  rows: { label: string; value: string; unit: string; tag: "REAL" | "SIM" | ""; tagText?: string; fault?: boolean }[];
   tone?: "alert" | "";
   side: "left" | "right";
   dx: number; // screen px from the zone to the card
@@ -216,7 +218,7 @@ export class WallOverlay {
     card.className = "card";
     card.style.top = `${item.dy}px`;
     card.style[item.side === "left" ? "right" : "left"] = `${item.dx}px`;
-    card.title = "Open this zone";
+    card.title = st("Open this zone", "فتح هذه المنطقة");
     const head = document.createElement("span");
     head.className = "head";
     head.textContent = item.title;
@@ -232,7 +234,7 @@ export class WallOverlay {
       if (r.tag) {
         const tag = document.createElement("em");
         tag.className = `tag ${r.tag === "REAL" ? "real" : ""}`;
-        tag.textContent = r.tag;
+        tag.textContent = r.tagText ?? r.tag;
         row.appendChild(tag);
       }
       card.appendChild(row);

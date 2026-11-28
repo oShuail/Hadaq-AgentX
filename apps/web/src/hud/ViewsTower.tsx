@@ -2,6 +2,7 @@
 // the honesty notes, the sources and the bake date) and the map attribution.
 import { useState } from "react";
 
+import { useT } from "../i18n";
 import { type TwinStats, VIEWS, type ViewId } from "../twin3d/Twin";
 
 interface Props {
@@ -11,14 +12,15 @@ interface Props {
 }
 
 export default function ViewsTower({ view, onView, stats }: Props) {
+  const { t, date } = useT();
   const [about, setAbout] = useState(false);
   return (
     <div className="tower tower-bl">
       {about && (
-        <div className="about-pop" role="dialog" aria-label="About and sources">
+        <div className="about-pop" role="dialog" aria-label={t("About and sources", "عن النموذج والمصادر")}>
           <div className="about-head">
-            <strong>About this model</strong>
-            <button className="x" aria-label="Close" onClick={() => setAbout(false)}>
+            <strong>{t("About this model", "عن هذا النموذج")}</strong>
+            <button className="x" aria-label={t("Close", "إغلاق")} onClick={() => setAbout(false)}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
@@ -35,30 +37,31 @@ export default function ViewsTower({ view, onView, stats }: Props) {
             </dl>
           )}
           <p className="about">
-            Context model of Diriyah built from open data. Heights are estimates, the ruins filled into At-Turaif are
-            illustrative, and visitors and cars are simulated. Qasr Salwa (B01) is an AI-generated model at a
-            placeholder spot with live, partly simulated sensors.
+            {t(
+              "Context model of Diriyah built from open data. Heights are estimates, the ruins filled into At-Turaif are illustrative, and visitors and cars are simulated. Qasr Salwa (B01) is an AI-generated model at a placeholder spot with live, partly simulated sensors.",
+              "نموذج سياقي للدرعية مبني من بيانات مفتوحة. الارتفاعات تقديرية، والأطلال داخل الطريف توضيحية، والزوار والسيارات محاكاة. قصر سلوى (B01) نموذج مولّد بالذكاء الاصطناعي في موقع مؤقت، وحساساته مباشرة وبعضها محاكاة.",
+            )}
           </p>
           {stats && (
             <p className="about small">
               {stats.sources.join(" · ")}
               <br />
-              Data baked {new Date(stats.generated).toLocaleDateString()}
+              {t("Data baked", "تاريخ تجهيز البيانات")} {date(stats.generated, { dateStyle: "medium" })}
             </p>
           )}
         </div>
       )}
       <div className="tower-body">
         <div className="tower-head">
-          <span>Views</span>
+          <span>{t("Views", "المناظر")}</span>
           <button className="link" aria-expanded={about} onClick={() => setAbout((a) => !a)}>
-            About and sources
+            {t("About and sources", "عن النموذج والمصادر")}
           </button>
         </div>
-        <div className="hud-views" role="group" aria-label="Camera views">
+        <div className="hud-views" role="group" aria-label={t("Camera views", "مناظر الكاميرا")}>
           {VIEWS.map((v) => (
             <button key={v.id} aria-pressed={view === v.id} className={view === v.id ? "on" : ""} onClick={() => onView(v.id)}>
-              {v.label}
+              {t(v.label, v.ar)}
             </button>
           ))}
         </div>

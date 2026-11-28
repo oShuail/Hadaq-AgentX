@@ -25,6 +25,8 @@ import { useSurveyWall } from "./state/useSurveyWall";
 import { BUILDING_ID } from "./config";
 import { sensorHealth, useLive } from "./state/useLive";
 import { attentionItems } from "./twin/attention";
+import { useT } from "./i18n";
+import { setSceneLang } from "./twin3d/sceneLang";
 import { twinById } from "./twins";
 import { LAYERS, type LayerId, type TwinStats, type ViewId } from "./twin3d/Twin";
 import type { SensorSpec, WallSpec } from "./types/contracts";
@@ -36,12 +38,12 @@ import { damageZoneColors } from "./twin/damage";
 const CAMERA_WALL_BOX: number[] | null = (registry as { cameras?: { wall_bbox_px?: number[] }[] }).cameras?.[0]?.wall_bbox_px ?? null;
 
 // Explore = the map alone (views bottom left, layers top right); the other tabs open the panel bottom right.
-const TAB_TITLES: Record<Tab, string> = {
-  explore: "Explore",
-  twin: "Building twin",
-  agent: "Ask the agent",
-  activity: "Activity",
-  priority: "Priority · الأولويات",
+const TAB_TITLES: Record<Tab, [string, string]> = {
+  explore: ["Explore", "استكشاف"],
+  twin: ["Building twin", "توأم المبنى"],
+  agent: ["Ask the agent", "اسأل الوكيل"],
+  activity: ["Activity", "النشاط"],
+  priority: ["Priority", "الأولويات"],
 };
 
 // Three pages: the map (/), a building's own twin page (/building/<id>) and the conservator's review of one field
@@ -55,6 +57,8 @@ const parseRoute = (path: string): Route => {
 };
 
 export default function App() {
+  const { t, ar, lang } = useT();
+  setSceneLang(lang); // the 3D scene's own tooltips, cards and loading text
   const live = useLive(BUILDING_ID);
   const demo = useSensorDemo(BUILDING_ID, live.readings);
   // the site manager's ranking from the core API (T3): the Priority tab and the tint of the twin buildings on the map
@@ -121,17 +125,20 @@ export default function App() {
   }, [layer, live.risk, live.damageReport, sim, forecast.baseline, forecastHour]);
 
   // Boxes around the wall areas that need attention: high risk, new or grown defects, moisture alerts.
-  const attention = useMemo(() => attentionItems(live.risk, live.detections, live.events), [live.risk, live.detections, live.events]);
+  const attention = useMemo(
+    () => attentionItems(live.risk, live.detections, live.events, ar),
+    [live.risk, live.detections, live.events, ar],
+  );
 
   // Sensor readings pinned to the facade next to their zones, only once Qasr Salwa is selected.
   const callouts = useMemo(
     () =>
       focusSelected
         ? sensorCallouts(live.building?.sensors ?? (registry.sensors as SensorSpec[]), live.readings, attention, wall?.cols ?? 8, tab !== "explore", (id) =>
-            sensorHealth(live, id).status,
+            sensorHealth(live, id).status, ar,
           )
         : [],
-    [live, attention, wall?.cols, tab, focusSelected],
+    [live, attention, wall?.cols, tab, focusSelected, ar],
   );
 
   const go = (target: ViewId) => {
@@ -202,10 +209,10 @@ export default function App() {
         <ViewsTower view={view} onView={go} stats={stats} />
 
         {tab !== "explore" && (
-          <aside className="tower tower-panel" aria-label={TAB_TITLES[tab]}>
+          <aside className="tower tower-panel" aria-label={t(...TAB_TITLES[tab])}>
             <div className="tower-panel-head">
-              <h2>{TAB_TITLES[tab]}</h2>
-              <button className="x" aria-label="Close the panel" onClick={() => setTab("explore")}>
+              <h2>{t(...TAB_TITLES[tab])}</h2>
+              <button className="x" aria-label={t("Close the panel", "إغلاق اللوحة")} onClick={() => setTab("explore")}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                   <path d="M6 6l12 12M18 6L6 18" />
                 </svg>
@@ -219,11 +226,11 @@ export default function App() {
               {tab === "priority" && <PriorityPanel priority={priority} onFly={flyToBuilding} />}
               {tab === "activity" && (
                 <div className="activity">
-                  <h3>Field inspections</h3>
+                  <h3>{t("Field inspections", "الفحوصات الميدانية")}</h3>
                   <InspectionLinks buildingId={BUILDING_ID} onOpen={openInspection} />
                   <SensorDemoPanel demo={demo} />
                   {live.connected && !demo.active && <>
-                    <h3>Live controls</h3>
+                    <h3>{t("Live controls", "التحكم المباشر")}</h3>
                     <ScenarioPanel buildingId={BUILDING_ID} compact />
                   </>}
                   <EventFeed events={live.events} />
@@ -254,7 +261,7 @@ export default function App() {
         />
 
         {coordinate && (
-          <div className="toast" onClick={() => setCoordinate(null)} title="Click to close">
+          <div className="toast" onClick={() => setCoordinate(null)} title={t("Click to close", "اضغط للإغلاق")}>
             {coordinate}
           </div>
         )}

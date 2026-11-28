@@ -4,6 +4,8 @@
 // Wall coordinates (contract v2): u = metres from the left end (the C1 side, base_line.start), v = metres up from the
 // base. The rectified image has the same frame (left edge = C1, bottom = base), so it maps onto the plane directly.
 import * as THREE from "three";
+
+import { st } from "./sceneLang";
 import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 
 import type { Escalation, WallSpec } from "../types/contracts";
@@ -94,7 +96,7 @@ export class SurveyWall {
       const el = document.createElement("button");
       el.className = `survey-mark${m.rejected ? " rejected" : ""}`;
       el.textContent = `D${m.n}`;
-      el.title = `${m.label} · open the review page`;
+      el.title = `${m.label} · ${st("open the review page", "فتح صفحة المراجعة")}`;
       el.style.setProperty("--esc", m.escalation ? ESC_COLOR[m.escalation] : "#b8a58f");
       el.style.pointerEvents = "auto";
       el.addEventListener("click", (e) => {

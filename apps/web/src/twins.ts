@@ -15,6 +15,7 @@ export interface TwinDef {
   onMap: "focus" | RegExp;
   mapLabel?: string; // the name the map shows, when it differs
   note: string; // shown on the page, so nobody mistakes a placeholder for the real thing
+  noteAr?: string;
 }
 
 export const TWINS: TwinDef[] = [
@@ -26,18 +27,23 @@ export const TWINS: TwinDef[] = [
     registered: true,
     onMap: "focus",
     note: "3D model is AI-generated (not a survey), placed at a placeholder spot in At-Turaif. Sensors are simulated except the brick node.",
+    noteAr: "النموذج ثلاثي الأبعاد مولّد بالذكاء الاصطناعي (ليس مسحاً)، وموضوع في مكان مؤقت داخل الطريف. الحساسات محاكاة ما عدا عقدة الطوب.",
   },
   {
     id: "B02",
     name: "AL Turaif House",
+    ar: "بيت الطريف",
     view: { kind: "scan", scan: FOCUS_SCAN },
     registered: false,
     onMap: /palace of nasr/i,
     mapLabel: "palace of Nasr",
     note: "Real 3D scan by ATS (Sketchfab embed). Wall zones, sensors and cameras are not set up for this house yet.",
+    noteAr: "مسح ثلاثي الأبعاد حقيقي من ATS (عبر Sketchfab). مناطق الجدار والحساسات والكاميرات لم تُجهّز لهذا البيت بعد.",
   },
 ];
 
 export const twinById = (id: string | null | undefined) => TWINS.find((t) => t.id === id) ?? null;
 export const FOCUS_TWIN = TWINS.find((t) => t.onMap === "focus")!;
 export const twinTitle = (t: TwinDef) => (t.ar ? `${t.name} (${t.ar})` : t.name);
+/** The name in the current language (Arabic falls back to English). */
+export const twinName = (t: TwinDef, ar: boolean) => (ar ? t.ar ?? t.name : t.name);

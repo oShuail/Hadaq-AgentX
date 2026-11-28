@@ -6,7 +6,8 @@ import { connectLive } from "../api/client";
 import { core } from "../api/core";
 import { CORE_WS } from "../config";
 import type { Inspection } from "../types/contracts";
-import { ESCALATION_NAMES_AR } from "../types/contracts";
+import { useT } from "../i18n";
+import { ESCALATION_NAMES_AR, ESCALATION_NAMES_EN } from "../types/contracts";
 import { pendingCount, worstEscalation } from "./model";
 
 interface Props {
@@ -18,6 +19,7 @@ interface Props {
 const RELOAD_ON = new Set(["finding", "review", "inspection", "capture"]);
 
 export default function InspectionLinks({ buildingId, onOpen, limit = 3 }: Props) {
+  const { t, ar, date } = useT();
   const [rows, setRows] = useState<Inspection[] | null>(null);
   const [online, setOnline] = useState(true);
 
@@ -46,9 +48,14 @@ export default function InspectionLinks({ buildingId, onOpen, limit = 3 }: Props
     };
   }, [buildingId]);
 
-  if (!online) return <p className="placeholder">Field inspections: the core API is offline.</p>;
-  if (rows === null) return <p className="placeholder">Loading field inspections...</p>;
-  if (rows.length === 0) return <p className="placeholder">No field inspection yet. Photos from the surveyor app appear here once analysed.</p>;
+  if (!online) return <p className="placeholder">{t("Field inspections: the core API is offline.", "الفحوصات الميدانية: الخادم الأساسي غير متصل.")}</p>;
+  if (rows === null) return <p className="placeholder">{t("Loading field inspections...", "جاري تحميل الفحوصات الميدانية...")}</p>;
+  if (rows.length === 0) return <p className="placeholder">
+        {t(
+          "No field inspection yet. Photos from the surveyor app appear here once analysed.",
+          "لا يوجد فحص ميداني بعد. صور تطبيق الماسح تظهر هنا بعد تحليلها.",
+        )}
+      </p>;
 
   return (
     <ul className="ilinks">
@@ -59,12 +66,17 @@ export default function InspectionLinks({ buildingId, onOpen, limit = 3 }: Props
           <li key={i.inspection_id}>
             <button onClick={() => onOpen(i.inspection_id)}>
               <span className="iltitle">
-                Wall {i.wall_id} · {new Date(i.started_at).toLocaleDateString()}
-                {worst && <span className={`esc esc-${worst}`}>{ESCALATION_NAMES_AR[worst]}</span>}
+                {t("Wall", "الجدار")} {i.wall_id} · {date(i.started_at, { dateStyle: "medium" })}
+                {worst && <span className={`esc esc-${worst}`}>{(ar ? ESCALATION_NAMES_AR : ESCALATION_NAMES_EN)[worst]}</span>}
               </span>
               <span className="muted">
-                {i.findings.length} finding{i.findings.length === 1 ? "" : "s"} ·{" "}
-                {i.status === "approved" ? "approved" : pending ? `${pending} to review` : "ready to approve"} · Open review
+                {ar ? `${i.findings.length} نتيجة` : `${i.findings.length} finding${i.findings.length === 1 ? "" : "s"}`} ·{" "}
+                {i.status === "approved"
+                  ? t("approved", "معتمد")
+                  : pending
+                    ? t(`${pending} to review`, `${pending} بانتظار المراجعة`)
+                    : t("ready to approve", "جاهز للاعتماد")}{" "}
+                · {t("Open review", "فتح المراجعة")}
               </span>
             </button>
           </li>

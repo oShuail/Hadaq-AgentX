@@ -1,6 +1,8 @@
 // Live sensor rows (owner: Saleh): label, a sparkline of the recent values, the latest value, its health when it
 // is not "ok" (stale, suspect, fault: hover for the reason) and the REAL / SIM tag. Used by the Building twin panel
 // and the building page.
+import { useT } from "../i18n";
+import { sensorLabel } from "../names";
 import { type LiveState, sensorHealth } from "../state/useLive";
 import type { SensorSpec } from "../types/contracts";
 
@@ -10,9 +12,10 @@ interface Props {
   showZone?: boolean;
 }
 
-const STATUS_LABEL: Record<string, string> = { stale: "stale", suspect: "check", fault: "fault" };
+const STATUS_LABEL: Record<string, [string, string]> = { stale: ["stale", "متوقف"], suspect: ["check", "تحقق"], fault: ["fault", "عطل"] };
 
 export default function SensorList({ sensors, live, showZone = false }: Props) {
+  const { t, ar } = useT();
   return (
     <ul className="sensors">
       {sensors.map((s) => {
@@ -23,15 +26,15 @@ export default function SensorList({ sensors, live, showZone = false }: Props) {
         return (
           <li key={s.id} className={bad ? `bad ${h.status}` : ""} title={h.reasons.join("; ") || undefined}>
             <span className="label">
-              {s.label}
+              {sensorLabel(s, ar)}
               {showZone && <span className="muted small"> {s.zone_id.split("-").slice(-1)[0]}</span>}
             </span>
             <Sparkline values={live.trends[s.id] ?? []} />
             <span className="value">
-              {r ? `${r.value} ${r.unit}` : "no data"}
-              {bad && <span className={`health ${h.status}`}>{STATUS_LABEL[h.status]}</span>}
+              {r ? `${r.value} ${r.unit}` : t("no data", "لا بيانات")}
+              {bad && <span className={`health ${h.status}`}>{t(...STATUS_LABEL[h.status])}</span>}
             </span>
-            <span className={`tag ${real ? "real" : ""}`}>{r ? (real ? "REAL" : "SIM") : ""}</span>
+            <span className={`tag ${real ? "real" : ""}`}>{r ? (real ? t("REAL", "حقيقي") : t("SIM", "محاكاة")) : ""}</span>
           </li>
         );
       })}

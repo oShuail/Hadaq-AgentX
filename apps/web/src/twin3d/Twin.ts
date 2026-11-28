@@ -14,6 +14,7 @@ import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from "three-
 
 import { centroid, pointInRing, ringBounds } from "../site/poly";
 import type { SiteBuilding } from "../site/types";
+import { sceneAr, st } from "./sceneLang";
 import { FOCUS_TWIN, TWINS } from "../twins";
 import type { Escalation, WallSpec } from "../types/contracts";
 import { type BuildingLayer, buildBuildings } from "./buildings";
@@ -38,22 +39,22 @@ export type LayerId =
   | "terrain" | "context" | "buildings" | "palms" | "roads" | "parking" | "water" | "walls"
   | "lanterns" | "streetlights" | "visitors" | "helipads" | "labels" | "twin" | "survey";
 
-export const ALL_LAYERS: { id: LayerId; label: string }[] = [
-  { id: "terrain", label: "Terrain and imagery" },
-  { id: "context", label: "Context terrain" },
-  { id: "buildings", label: "Buildings" },
-  { id: "palms", label: "Date palms" },
-  { id: "roads", label: "Roads and paths" },
-  { id: "parking", label: "Car parks and cars" },
-  { id: "water", label: "Water" },
-  { id: "walls", label: "City walls and towers" },
-  { id: "lanterns", label: "Lanterns" },
-  { id: "streetlights", label: "Street lights" },
-  { id: "visitors", label: "Visitors (simulated)" },
-  { id: "helipads", label: "Helipads" },
-  { id: "survey", label: "Survey photos" },
-  { id: "labels", label: "Labels" },
-  { id: "twin", label: "Hadaq wall zones" },
+export const ALL_LAYERS: { id: LayerId; label: string; ar: string }[] = [
+  { id: "terrain", label: "Terrain and imagery", ar: "التضاريس والصور الجوية" },
+  { id: "context", label: "Context terrain", ar: "تضاريس المحيط" },
+  { id: "buildings", label: "Buildings", ar: "المباني" },
+  { id: "palms", label: "Date palms", ar: "النخيل" },
+  { id: "roads", label: "Roads and paths", ar: "الطرق والممرات" },
+  { id: "parking", label: "Car parks and cars", ar: "المواقف والسيارات" },
+  { id: "water", label: "Water", ar: "المياه" },
+  { id: "walls", label: "City walls and towers", ar: "الأسوار والأبراج" },
+  { id: "lanterns", label: "Lanterns", ar: "الفوانيس" },
+  { id: "streetlights", label: "Street lights", ar: "إنارة الشوارع" },
+  { id: "visitors", label: "Visitors (simulated)", ar: "الزوار (محاكاة)" },
+  { id: "helipads", label: "Helipads", ar: "مهابط الطائرات" },
+  { id: "survey", label: "Survey photos", ar: "صور المسح" },
+  { id: "labels", label: "Labels", ar: "الأسماء" },
+  { id: "twin", label: "Hadaq wall zones", ar: "مناطق جدار حدق" },
 ];
 
 /** Layers that are built but switched off in the app for now (kept in the code to bring back later). */
@@ -64,13 +65,13 @@ export const LAYERS = ALL_LAYERS.filter((l) => !DISABLED_LAYERS.has(l.id));
 
 export type ViewId = "overview" | "turaif" | "focus" | "bujairi" | "wadi" | "plan";
 
-export const VIEWS: { id: ViewId; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "turaif", label: "At-Turaif" },
-  { id: "focus", label: FOCUS_TWIN.name },
-  { id: "bujairi", label: "Bujairi Terrace" },
-  { id: "wadi", label: "Wadi Hanifah" },
-  { id: "plan", label: "Plan view" },
+export const VIEWS: { id: ViewId; label: string; ar: string }[] = [
+  { id: "overview", label: "Overview", ar: "نظرة عامة" },
+  { id: "turaif", label: "At-Turaif", ar: "الطريف" },
+  { id: "focus", label: FOCUS_TWIN.name, ar: FOCUS_TWIN.ar ?? FOCUS_TWIN.name },
+  { id: "bujairi", label: "Bujairi Terrace", ar: "مطل البجيري" },
+  { id: "wadi", label: "Wadi Hanifah", ar: "وادي حنيفة" },
+  { id: "plan", label: "Plan view", ar: "مسقط أفقي" },
 ];
 
 export type TwinSelection =
@@ -100,12 +101,13 @@ interface Pose {
   pitch: number; // degrees below the horizon
 }
 
-const KIND_LABEL: Record<SiteBuilding["k"], string> = {
-  najdi: "Najdi mud building",
-  ruin: "Mud-brick ruin",
-  modern: "Building",
-  landmark: "Landmark",
+const KIND_LABELS: Record<SiteBuilding["k"], [string, string]> = {
+  najdi: ["Najdi mud building", "مبنى طيني نجدي"],
+  ruin: ["Mud-brick ruin", "أطلال طينية"],
+  modern: ["Building", "مبنى"],
+  landmark: ["Landmark", "معلم"],
 };
+const kindLabel = (k: SiteBuilding["k"]) => st(...KIND_LABELS[k]);
 
 // Which places get a small label: sights first, then places to eat or pray; shops and services stay off.
 const POI_IMPORTANT = new Set(["museum", "attraction", "historic", "gallery", "viewpoint", "artwork", "arts_centre", "theatre", "palace", "castle"]);
@@ -263,7 +265,7 @@ export class Twin {
 
   async load(wall: WallSpec | null, buildingId: string, focusUrl: string) {
     const status = (message: string) => !this.disposed && this.cb.onStatus({ loading: true, message });
-    status("Loading the site model");
+    status(st("Loading the site model", "تحميل نموذج الموقع"));
     const site = await loadSite(status);
     if (this.disposed) return;
     if (!site) {
@@ -301,13 +303,13 @@ export class Twin {
     // Fill the unmapped parts of At-Turaif with illustrative courtyard ruins (kept clear of the focus building).
     pack.buildings = [...pack.buildings.filter((b) => !b.id.startsWith("i")), ...turaifInfill(pack, (x, y) => nearFocus(x, y, 10))];
 
-    status("Draping the imagery");
+    status(st("Draping the imagery", "تغطية الصور الجوية"));
     this.terrain = await buildTerrain(site, this.renderer);
     if (this.disposed) return;
     this.scene.add(this.terrain.core, this.terrain.wide);
     this.terrain.core.geometry.computeBoundsTree();
 
-    status("Raising the buildings");
+    status(st("Raising the buildings", "بناء المباني"));
     await new Promise((r) => setTimeout(r, 0));
     this.buildings = buildBuildings(site, underFocus);
     this.scene.add(this.buildings.group);
@@ -323,7 +325,7 @@ export class Twin {
     this.scene.add(this.escalationGroup);
     this.drawEscalations();
 
-    status("Planting palms and laying roads");
+    status(st("Planting palms and laying roads", "زراعة النخيل ورسم الطرق"));
     await new Promise((r) => setTimeout(r, 0));
     this.palms = buildPalms(site, (x, y) => nearFocus(x, y, 4));
     this.scene.add(this.palms.group);
@@ -373,14 +375,14 @@ export class Twin {
       this.surveyWall.set(this.pendingSurvey);
       this.labels.add({
         text: FOCUS_TWIN.ar ? `${FOCUS_TWIN.name} · ${FOCUS_TWIN.ar}` : FOCUS_TWIN.name,
-        sub: `${buildingId} live twin: sensors, camera, agent`,
+        sub: st(`${buildingId} live twin: sensors, camera, agent`, `${buildingId} توأم مباشر: حساسات وكاميرا ووكيل`),
         kind: "focus",
         position: new THREE.Vector3(this.place.midX - this.place.out[0] * 25, this.place.ground + 32, -(this.place.midY - this.place.out[1] * 25)),
         priority: 10,
         onClick: () => this.selectFocus(),
       });
       if (focusUrl) {
-        status("Loading the focus building model");
+        status(st("Loading the focus building model", "تحميل نموذج المبنى"));
         try {
           this.focusModel = await loadFocusModel(focusUrl, this.place);
           if (this.disposed) return;
@@ -790,21 +792,23 @@ export class Twin {
     let sub = "";
     if (what.zone) {
       title = what.zone;
-      sub = "Wall zone · click for its readings";
+      sub = st("Wall zone · click for its readings", "منطقة من الجدار · اضغط لقراءاتها");
       this.setHover(-1);
     } else if (what.focus) {
-      title = FOCUS_TWIN.ar ? `${FOCUS_TWIN.name} (${FOCUS_TWIN.ar})` : FOCUS_TWIN.name;
-      sub = "Live twin · click for its readings, again for its page";
+      title = sceneAr() ? (FOCUS_TWIN.ar ?? FOCUS_TWIN.name) : FOCUS_TWIN.ar ? `${FOCUS_TWIN.name} (${FOCUS_TWIN.ar})` : FOCUS_TWIN.name;
+      sub = st("Live twin · click for its readings, again for its page", "توأم مباشر · اضغط لقراءاته، ومرة ثانية لصفحته");
       this.setHover(-1);
     } else if (what.building !== undefined) {
       const info = this.buildings.infos[what.building];
       const b = info?.b;
       if (b) {
-        title = b.n ?? KIND_LABEL[b.k];
+        title = b.n ?? kindLabel(b.k);
         const twin = twinFor(b);
         sub = twin
-          ? `Twin page: ${twin.name} · click to open`
-          : `${b.n ? KIND_LABEL[b.k] + " · " : ""}about ${Math.round(b.h)} m${b.hs === "estimated" ? " (estimated)" : ""}`;
+          ? st(`Twin page: ${twin.name} · click to open`, `صفحة توأم: ${twin.ar ?? twin.name} · اضغط للفتح`)
+          : `${b.n ? kindLabel(b.k) + " · " : ""}${st("about", "حوالي")} ${Math.round(b.h)} ${st("m", "م")}${
+              b.hs === "estimated" ? st(" (estimated)", " (تقديري)") : ""
+            }`;
       }
       this.setHover(what.building);
     } else this.setHover(-2);
@@ -837,7 +841,7 @@ export class Twin {
       this.buildings.uniforms.uSelected.value = what.building;
       const osm = /^[wr]\d+$/.test(b.id) ? Number(b.id.slice(1)) : null;
       const twin = twinFor(b);
-      this.cb.onSelect({ kind: "building", osmId: osm, name: b.n ?? KIND_LABEL[b.k], isFocus: false, ...(twin ? { twinId: twin.id } : {}) });
+      this.cb.onSelect({ kind: "building", osmId: osm, name: b.n ?? kindLabel(b.k), isFocus: false, ...(twin ? { twinId: twin.id } : {}) });
     } else {
       if (this.buildings) this.buildings.uniforms.uSelected.value = -1;
       this.cb.onSelect(null);

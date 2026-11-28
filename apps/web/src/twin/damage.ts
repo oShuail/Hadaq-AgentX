@@ -69,8 +69,11 @@ export interface DamageReport {
   detector_model: string | null;
   items: DamageItem[];
   first_steps_en: string[];
+  first_steps_ar: string[];
   materials_en: string[];
+  materials_ar: string[];
   tools_en: string[];
+  tools_ar: string[];
 }
 
 export interface DamageReportEvent {
@@ -94,8 +97,11 @@ export function damageReportOf(e: HadaqEvent): DamageReportEvent | null {
     report: {
       ...report,
       first_steps_en: report.first_steps_en ?? [],
+      first_steps_ar: report.first_steps_ar ?? report.first_steps_en ?? [],
       materials_en: report.materials_en ?? [],
+      materials_ar: report.materials_ar ?? report.materials_en ?? [],
       tools_en: report.tools_en ?? [],
+      tools_ar: report.tools_ar ?? report.tools_en ?? [],
     },
   };
 }

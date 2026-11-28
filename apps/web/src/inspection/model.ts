@@ -18,9 +18,13 @@ export const DAMAGE_NAMES_EN: Record<DamageType, string> = {
 };
 
 export const ROLE_NAMES_AR: Record<string, string> = { conservator: "مهندس الترميم", surveyor: "المساح الميداني", site_manager: "مدير الموقع" };
+export const ROLE_NAMES_EN: Record<string, string> = { conservator: "Conservation engineer", surveyor: "Field surveyor", site_manager: "Site manager" };
+export const roleName = (user: string | null, ar: boolean) =>
+  user ? ((ar ? ROLE_NAMES_AR : ROLE_NAMES_EN)[user] ?? user) : ar ? "المختص" : "the specialist";
 export const roleAr = (user: string | null) => (user ? ROLE_NAMES_AR[user] ?? user : "المختص");
 
 export const REVIEW_NAMES_AR = { pending: "بانتظار المراجعة", accepted: "مقبول", corrected: "مصحح", rejected: "مرفوض" } as const;
+export const REVIEW_NAMES_EN = { pending: "Pending review", accepted: "Accepted", corrected: "Corrected", rejected: "Rejected" } as const;
 
 // DGDA Q&A, Q14 (proposed risk levels): the action for "عاجل", copied as written.
 export const URGENT_ACTION_AR = "إبلاغ فوري، وعزل المنطقة عن الزوار، وتدعيم مؤقت، ومعاينة خلال 24–48 ساعة";
@@ -32,6 +36,8 @@ export const effectiveType = (f: Finding): DamageType => f.review.corrected_type
 export const effectiveSeverity = (f: Finding): Severity => f.review.corrected_severity ?? f.severity;
 export const shortZone = (zoneId: string) => zoneId.split("-").pop() ?? zoneId;
 export const nameAr = (t: DamageType) => DAMAGE_NAMES_AR[t] ?? t;
+export const nameEn = (t: DamageType) => DAMAGE_NAMES_EN[t] ?? t;
+export const damageName = (t: DamageType, ar: boolean) => (ar ? nameAr(t) : nameEn(t));
 
 export interface Numbered {
   n: number; // D1, D2, ... in priority order (the same number on the photo, in the list and in the printed report)

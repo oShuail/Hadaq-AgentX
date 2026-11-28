@@ -10,6 +10,7 @@ import { makeProjection } from "../site/projection";
 import { type FocusPlacement, WallOverlay, loadFocusModel } from "../twin3d/focus";
 import type { AttentionItem } from "../twin/WallZones";
 import type { WallSpec } from "../types/contracts";
+import { st } from "../twin3d/sceneLang";
 
 interface Props {
   url: string;
@@ -44,7 +45,7 @@ export default function ModelViewer(props: Props) {
   const overlayRef = useRef<WallOverlay | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
-  const [status, setStatus] = useState("Loading the model");
+  const [status, setStatus] = useState(st("Loading the model", "تحميل النموذج"));
 
   useEffect(() => {
     const el = host.current;
@@ -114,7 +115,7 @@ export default function ModelViewer(props: Props) {
       })
       .catch((err) => {
         console.error("Model failed to load", err);
-        setStatus(`The model failed to load: ${String(err)}`);
+        setStatus(`${st("The model failed to load:", "تعذر تحميل النموذج:")} ${String(err)}`);
       });
 
     const resize = () => {

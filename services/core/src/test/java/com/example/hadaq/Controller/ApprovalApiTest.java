@@ -119,11 +119,17 @@ class ApprovalApiTest {
         throw new AssertionError("capture never analysed");
     }
 
+    // the approvals are filed right after the capture turns "analyzed" (same worker thread): wait for them briefly
     JsonNode approvalsWith(String actionId) throws Exception {
         List<JsonNode> out = new ArrayList<>();
-        for (JsonNode a : json(mvc.perform(get("/api/v2/approvals?status=all")).andExpect(status().isOk()).andReturn())) {
-            if (a.path("action_id").asString().equals(actionId)) {
-                out.add(a);
+        for (int attempt = 0; attempt < 60 && out.isEmpty(); attempt++) {
+            if (attempt > 0) {
+                Thread.sleep(50);
+            }
+            for (JsonNode a : json(mvc.perform(get("/api/v2/approvals?status=all")).andExpect(status().isOk()).andReturn())) {
+                if (a.path("action_id").asString().equals(actionId)) {
+                    out.add(a);
+                }
             }
         }
         assertEquals(1, out.size(), "one " + actionId + " expected");

@@ -6,7 +6,8 @@ API. Steps, in order:
 1. Change against the wall's previous findings (only where the worker left `change` empty).
 2. Suspected-only types (and anything else marked suspected) are referred to the specialist: no treatment for them.
 3. Look-alike check (lookalikes.json, DGDA Q8). The chain never picks one of the two options.
-4. Priority and escalation (DGDA Q4, Q14) from `prioritize`: B2 when it lands, our ASSUMED fallback until then.
+4. Priority and escalation (DGDA Q4, Q14) from `hadaq_agents.priority` (B2), with the simulation's 7-day forecast
+   crossings when the worker has them (a zone that will cross critical moisture is at least high).
 5. A work order draft per confirmed finding from the treatment library (treatments.json until B1 lands). A finding with
    a look-alike gets "collect the evidence" as its first step. Every draft needs a field check.
 6. Verifier: a draft without a citation, or a team proposal cited as approved, is withheld.
@@ -40,7 +41,7 @@ from hadaq_schemas.inspection import (
 
 from hadaq_agents import knowledge as KB
 from hadaq_agents import lookalikes as LA
-from hadaq_agents.priority_fallback import prioritize  # B2: change to `from hadaq_agents.priority import prioritize`
+from hadaq_agents.priority import prioritize
 from hadaq_agents.verifier import check_work_order, verify
 
 log = logging.getLogger("hadaq.chain")
@@ -240,6 +241,7 @@ def run_chain(
     px_per_m: float | None = None,
     faces_hidden_server: int = 0,
     llm: Any = None,
+    forecast: dict[str, float] | None = None,
 ) -> CaptureResults:
     previous = list(previous_findings or [])
     out: list[Finding] = []
@@ -249,7 +251,7 @@ def run_chain(
         f = raw.model_copy(deep=True)
         mark_change(f, previous)
         f.lookalike = LA.lookalike_for(f)
-        f.priority = prioritize(f, wall)
+        f.priority = prioritize(f, wall, forecast)
         out.append(f)
 
     orders: list[WorkOrderDraft] = []
@@ -287,10 +289,12 @@ def run_chain(
 
 
 def process(request: ProcessRequest, findings: list[Finding], *, detector: str, scale: str = "relative",
-            px_per_m: float | None = None, faces_hidden_server: int = 0, llm: Any = None) -> CaptureResults:
-    """What the AI worker calls after detection: wall and previous findings come from the core's ProcessRequest."""
+            px_per_m: float | None = None, faces_hidden_server: int = 0, llm: Any = None,
+            forecast: dict[str, float] | None = None) -> CaptureResults:
+    """What the AI worker calls after detection: wall and previous findings come from the core's ProcessRequest.
+    `forecast`: zone -> first hour above critical moisture in the next 7 days, from the simulation service (optional)."""
     return run_chain(request.capture_id, findings, request.wall, request.previous_findings, detector=detector, scale=scale,
-                     px_per_m=px_per_m, faces_hidden_server=faces_hidden_server, llm=llm)
+                     px_per_m=px_per_m, faces_hidden_server=faces_hidden_server, llm=llm, forecast=forecast)
 
 
 # ---------------------------------------------------------------- for the chat tool

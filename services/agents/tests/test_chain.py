@@ -19,7 +19,7 @@ from hadaq_agents import chain
 from hadaq_agents import knowledge as KB
 from hadaq_agents import server
 from hadaq_agents import tools as T
-from hadaq_agents.priority_fallback import prioritize
+from hadaq_agents.priority import prioritize
 from hadaq_agents.verifier import check_work_order
 from hadaq_schemas import CaptureResults, Finding, ProcessRequest, WallInfo
 

@@ -174,7 +174,7 @@ public class ApprovalService {
             String nextRole = a.nextApprover();
             notify(a, nextRole, levelFor(a, true), "Your decision (" + whoEn.toLowerCase() + " agreed): " + a.getTitleEn(),
                     "قرارك مطلوب (وافق " + whoAr + "): " + a.getTitleAr(), request.note());
-            tellOthers(a, action, Set.of(role.value(), nextRole), "info",
+            tellOthers(a, action, List.of(role.value(), nextRole), "info",
                     "The " + whoEn.toLowerCase() + " agreed; waiting for the " + policy.roleName(nextRole, false).toLowerCase() + ": " + a.getTitleEn(),
                     "وافق " + whoAr + "، بانتظار " + policy.roleName(nextRole, true) + ": " + a.getTitleAr(), request.note());
         } else {
@@ -212,7 +212,7 @@ public class ApprovalService {
         broadcast(a);
 
         String first = a.nextApprover();
-        Set<String> roles = new LinkedHashSet<>(action.notify());
+        Set<String> roles = new LinkedHashSet<>(action.notifyRoles());
         if (first != null) {
             roles.add(first);
         }
@@ -463,11 +463,11 @@ public class ApprovalService {
     // ---------------------------------------------------------------- telling people
 
     private void tellEveryone(ApprovalRequest a, ApprovalPolicy.Action action, String exceptRole, String level, String en, String ar, String note) {
-        tellOthers(a, action, Set.of(exceptRole), level, en, ar, note);
+        tellOthers(a, action, List.of(exceptRole), level, en, ar, note);
     }
 
     private void tellOthers(ApprovalRequest a, ApprovalPolicy.Action action, Collection<String> except, String level, String en, String ar, String note) {
-        Set<String> roles = new LinkedHashSet<>(action.notify());
+        Set<String> roles = new LinkedHashSet<>(action.notifyRoles());
         roles.addAll(action.approvers());
         roles.removeAll(except);
         for (String role : roles) {

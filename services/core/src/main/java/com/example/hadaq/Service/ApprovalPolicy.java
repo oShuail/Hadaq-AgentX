@@ -23,7 +23,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ApprovalPolicy {
 
-    public record Action(String id, String en, String ar, List<String> approvers, List<String> notify, String decideOn,
+    public record Action(String id, String en, String ar, List<String> approvers, List<String> notifyRoles, String decideOn,
                          String whyEn, String whyAr, String source) {
     }
 

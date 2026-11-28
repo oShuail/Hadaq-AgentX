@@ -2,7 +2,7 @@ import { useT } from "../i18n";
 import VersionTag from "./VersionTag";
 
 // Top-left tower (owner: Omar): the Hadaq mark, the title and the four tabs.
-export type Tab = "explore" | "twin" | "agent" | "activity" | "priority";
+export type Tab = "explore" | "twin" | "agent" | "activity" | "priority" | "simulation";
 
 export const TABS: { id: Tab; label: string; ar: string }[] = [
   { id: "explore", label: "Explore", ar: "استكشاف" },
@@ -11,6 +11,8 @@ export const TABS: { id: Tab; label: string; ar: string }[] = [
   { id: "activity", label: "Activity", ar: "النشاط" },
   // the site manager's ranking (T3, Turki): GET /api/v2/site/priority from the core API
   { id: "priority", label: "Priority", ar: "الأولويات" },
+  // disaster scenarios on the wall: which zones need attention first (SimulationPanel)
+  { id: "simulation", label: "Simulation", ar: "المحاكاة" },
 ];
 
 export default function BrandTower({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {

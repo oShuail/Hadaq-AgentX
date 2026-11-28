@@ -20,6 +20,8 @@ import PriorityPanel from "./hud/PriorityPanel";
 import { useSitePriority } from "./state/useSitePriority";
 import TimeBar from "./TimeBar";
 import ForecastCard from "./hud/ForecastCard";
+import SimulationPanel from "./hud/SimulationPanel";
+import { useDisasterSim } from "./state/useDisasterSim";
 import { useForecast } from "./state/useForecast";
 import { useSurveyWall } from "./state/useSurveyWall";
 import { BUILDING_ID } from "./config";
@@ -44,6 +46,7 @@ const TAB_TITLES: Record<Tab, [string, string]> = {
   agent: ["Ask the agent", "اسأل الوكيل"],
   activity: ["Activity", "النشاط"],
   priority: ["Priority", "الأولويات"],
+  simulation: ["Disaster simulation", "محاكاة الكوارث"],
 };
 
 // Three pages: the map (/), a building's own twin page (/building/<id>) and the conservator's review of one field
@@ -114,7 +117,18 @@ export default function App() {
   const forecast = useForecast(layer === "moisture");
   const [forecastHour, setForecastHour] = useState<number | null>(null);
 
+  // the Simulation tab: its run colours the wall while the tab is open
+  const disaster = useDisasterSim();
+  const simActive = tab === "simulation" && disaster.status === "done" && !!disaster.result;
+
   const zoneColors = useMemo(() => {
+    if (simActive && disaster.result) {
+      const run = disaster.result;
+      const h = disaster.hour;
+      return Object.fromEntries(
+        Object.keys(run.zones).map((zone) => [zone, moistureColor(h === null ? (peakMoisture(run, zone) ?? 0) : (run.zones[zone]?.[h] ?? 0))]),
+      );
+    }
     if (layer === "damage") return damageZoneColors(live.damageReport?.report ?? null);
     if (layer === "risk") return Object.fromEntries(live.risk.map((r) => [r.zone_id, RISK_COLORS[r.level]]));
     const run = forecast.baseline ?? sim;
@@ -122,7 +136,27 @@ export default function App() {
     const at = (zone: string) =>
       forecast.baseline && forecastHour !== null ? (run.zones[zone]?.[forecastHour] ?? 0) : (peakMoisture(run, zone) ?? 0);
     return Object.fromEntries(Object.keys(run.zones).map((zone) => [zone, moistureColor(at(zone))]));
-  }, [layer, live.risk, live.damageReport, sim, forecast.baseline, forecastHour]);
+  }, [layer, live.risk, live.damageReport, sim, forecast.baseline, forecastHour, simActive, disaster.result, disaster.hour]);
+
+  // boxes on the zones the run puts above critical (the six worst)
+  const simAttention = useMemo(
+    () =>
+      simActive
+        ? disaster.ranked
+            .filter((z) => z.level !== "ok")
+            .slice(0, 6)
+            .map((z) => ({
+              zoneId: z.zoneId,
+              level: z.level === "critical" ? ("critical" as const) : ("high" as const),
+              reasons: [
+                z.level === "critical"
+                  ? t(`${z.hoursAbove} h above critical`, `${z.hoursAbove} س فوق الحرج`)
+                  : t("touches critical", "يلامس الحرج"),
+              ],
+            }))
+        : [],
+    [simActive, disaster.ranked, t],
+  );
 
   // Boxes around the wall areas that need attention: high risk, new or grown defects, moisture alerts.
   const attention = useMemo(
@@ -145,6 +179,12 @@ export default function App() {
     setView(target);
     setFly((f) => ({ target, nonce: f.nonce + 1 }));
   };
+
+  // a finished disaster run flies to Qasr Salwa so its wall is in view
+  useEffect(() => {
+    if (tab === "simulation" && disaster.status === "done") go("focus");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [disaster.result]);
 
   // a building from the Priority list: the focus building has its own view, the other twins are flown to by footprint
   const flyToBuilding = (buildingId: string) => {
@@ -182,9 +222,9 @@ export default function App() {
           buildingId={BUILDING_ID}
           wall={wall}
           zoneColors={zoneColors}
-          attention={focusSelected ? attention : []}
-          callouts={callouts}
-          zonesVisible={focusSelected}
+          attention={simActive ? simAttention : focusSelected ? attention : []}
+          callouts={simActive ? [] : callouts}
+          zonesVisible={focusSelected || simActive}
           selectedZone={selection?.kind === "zone" ? selection.zoneId : null}
           fly={fly}
           escalations={priority.escalations}
@@ -224,6 +264,16 @@ export default function App() {
               )}
               {tab === "agent" && <AgentChat buildingId={live.building?.building.id ?? BUILDING_ID} />}
               {tab === "priority" && <PriorityPanel priority={priority} onFly={flyToBuilding} />}
+              {tab === "simulation" && (
+                <SimulationPanel
+                  sim={disaster}
+                  selectedZone={selection?.kind === "zone" ? selection.zoneId : null}
+                  onZone={(zoneId) => {
+                    setSelection({ kind: "zone", zoneId });
+                    go("focus");
+                  }}
+                />
+              )}
               {tab === "activity" && (
                 <div className="activity">
                   <h3>{t("Field inspections", "الفحوصات الميدانية")}</h3>
@@ -240,7 +290,7 @@ export default function App() {
           </aside>
         )}
 
-        {layer === "moisture" && (
+        {layer === "moisture" && tab !== "simulation" && (
           <ForecastCard
             forecast={forecast}
             hour={forecastHour}

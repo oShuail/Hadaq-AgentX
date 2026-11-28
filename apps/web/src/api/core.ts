@@ -43,6 +43,17 @@ async function call<T>(path: string, role: Role, init: RequestInit = {}, base = 
   return (await response.json()) as T;
 }
 
+/** The weather a simulation runs on (v1 WeatherSpec; the core fills the rest with the contract defaults). */
+export interface WeatherSpec {
+  mode: WeatherMode;
+  hours: number;
+  date?: string; // YYYY-MM-DD, replay only
+  peak_rain_mm_h?: number;
+  wind_ms?: number;
+  wind_dir_deg?: number; // where the wind comes FROM
+  rain_multiplier?: number;
+}
+
 /** A simulation run as the core stores it (GET /simulations/{run_id}). */
 export interface SimulationRun {
   run_id: string;
@@ -74,10 +85,10 @@ export const core = {
   approve: (inspectionId: string) =>
     call<Inspection>(`/inspections/${encodeURIComponent(inspectionId)}/approve`, "conservator", { method: "POST" }),
   // a simulation through the core: forwarded to the simulation service (:8200, B3), the Java model as the fallback
-  simulate: (scenario: string, weather: { mode: WeatherMode; hours: number }, buildingId = "B01", wallId = "W01") =>
+  simulate: (scenario: string, weather: WeatherSpec, buildingId = "B01", wallId = "W01", requestedBy = "web") =>
     call<{ run_id: string; status: string }>("/simulations", "site_manager", {
       method: "POST",
-      body: JSON.stringify({ building_id: buildingId, wall_id: wallId, scenario, weather, requested_by: "web" }),
+      body: JSON.stringify({ building_id: buildingId, wall_id: wallId, scenario, weather, requested_by: requestedBy }),
     }),
   simulation: (runId: string) => call<SimulationRun>(`/simulations/${encodeURIComponent(runId)}`, "site_manager", {}, CORE_URL),
 };

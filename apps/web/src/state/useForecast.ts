@@ -18,7 +18,7 @@ const HOURS = 168;
 const POLL_MS = 1000;
 const GIVE_UP_MS = 120_000;
 
-async function finished(runId: string): Promise<SimulationResult> {
+export async function finished(runId: string): Promise<SimulationResult> {
   const end = Date.now() + GIVE_UP_MS;
   while (Date.now() < end) {
     const run = await core.simulation(runId);

@@ -30,6 +30,24 @@ not write it should be able to start the demo from it.
 
 Do not run `services/api` (:8000) at the same time.
 
+Windows without make (one `cmd` window each, from the repo folder; `.venv` made once with `py -3 -m venv .venv` and the `pip install -e ...` line of the Makefile):
+
+```bat
+:: 2  simulation service
+.venv\Scripts\python -m uvicorn hadaq_sim.server:app --port 8200
+:: 3  AI worker
+set HADAQ_LLM=mock
+.venv\Scripts\python -m uvicorn hadaq_ai.server:app --port 8100
+:: 4  core (Java 21; XAMPP MySQL running)
+cd services\core
+set AI_MODE=remote& set AI_URL=http://localhost:8100& set SIM_URL=http://localhost:8200& set DEMO_CAMERA=false& set DEMO_VISION=false
+mvnw.cmd spring-boot:run
+:: 5  web
+cd apps\web & npm run dev
+```
+
+Quick UI check with no AI worker: XAMPP, then `cd services\core & mvnw.cmd spring-boot:run` (built-in mock analysis, Java simulation), then the web, then `.venv\Scripts\python tools\send_test_photo.py` for one photo with findings, approvals and notifications.
+
 ## 3. Health checks (2 minutes)
 
 - `make e2e`: the whole loop with a generated photo (about 20 checks). It writes test data, so **run `make demo-reset` after it**.

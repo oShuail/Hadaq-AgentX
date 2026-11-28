@@ -1,0 +1,880 @@
+{
+  "schema_version": 2,
+  "title_en": "Hadaq treatment library v2 (B1)",
+  "title_ar": "مكتبة معالجات حدق، الإصدار 2",
+  "provenance": "team_proposal",
+  "notes_en": [
+    "Steps, materials and tools per severity (1 light, 2 moderate, 3 severe) are the team's drafts. Every work order made from them is a draft that needs a field check.",
+    "A citation names a category only (Crosby's restoration specifications, as DGDA listed them in Q7). No section or page is ever invented.",
+    "A row stays team_proposal until a conservator confirms it: set confirmed_by, and only then can a work order say approved_library.",
+    "Suspected-only types (structural_deformation, incompatible_repair) get no treatment: they are referred to the specialist."
+  ],
+  "notes_ar": [
+    "الخطوات والمواد والأدوات لكل درجة شدة (1 خفيف، 2 متوسط، 3 شديد) مسودة من الفريق، وكل أمر عمل منها مسودة تحتاج فحصاً ميدانياً.",
+    "الاستشهاد يذكر القسم فقط (مواصفات كروسبي كما ذكرتها الهيئة في س7)، ولا يُخترع رقم قسم أو صفحة.",
+    "يبقى الصف مقترحاً من الفريق حتى يؤكده مختص الترميم (confirmed_by)، وعندها فقط يمكن أن يذكر أمر العمل أنه من المكتبة المعتمدة."
+  ],
+  "sources": {
+    "crosby_2009": {
+      "label_en": "Anthony Crosby, Architectural Conservation: restoration specifications in the At-Turaif nomination dossier (2009)",
+      "label_ar": "أنتوني كروسبي، مواصفات الترميم في ملف ترشيح حي الطريف (2009)",
+      "basis_en": "DGDA Q&A Q7: a basis of the authority's approved treatment library. Q7 names its categories: crack repair, mud-grouting, stabilization of plaster/render, repair of wall bases, filling of voids, capping of wall tops with mud bricks.",
+      "basis_ar": "إجابة الهيئة (س7): من أسس مكتبة المعالجات المعتمدة. وتذكر أقسامها: إصلاح الشقوق، والحقن بالطين، وتثبيت اللياسة، وإصلاح قاعدة الجدار، وإصلاح الفجوات، وتغطية رؤوس الجدران باللبن.",
+      "document": "At-Turaif World Heritage nomination dossier (2009), restoration specifications (Crosby)"
+    },
+    "team_proposal": {
+      "label_en": "Team proposal",
+      "label_ar": "مقترح من الفريق",
+      "basis_en": "Our draft, informed by DGDA's answers (Q8 look-alike table, Q14) and minimal intervention with earth-compatible materials (Q7). A conservator must confirm it.",
+      "basis_ar": "مسودة من الفريق مستندة إلى إجابات الهيئة (جدول الحالات المتشابهة في س8، وس14) ومبدأ الحد الأدنى من التدخل بمواد متوافقة مع الطين (س7). يجب أن يؤكدها مختص الترميم.",
+      "document": null
+    }
+  },
+  "entries": [
+    {
+      "id": "crack",
+      "core": true,
+      "name_ar": "التشققات",
+      "name_en": "Cracks",
+      "citation": {
+        "source": "crosby_2009",
+        "category_en": "crack repair, mud-grouting",
+        "category_ar": "إصلاح الشقوق، الحقن بالطين",
+        "section": null
+      },
+      "confirmed_by": null,
+      "guidance": null,
+      "materials_ar": [
+        "طين محلي مطابق لتركيبة الأصل",
+        "رمل ناعم",
+        "تبن مقطع",
+        "ماء نظيف"
+      ],
+      "materials_en": [
+        "Local earth matching the original mix",
+        "Fine sand",
+        "Chopped straw",
+        "Clean water"
+      ],
+      "tools_ar": [
+        "محقان",
+        "مسطرين",
+        "فرش ناعمة",
+        "مؤشر قياس الشقوق",
+        "بخاخ ماء"
+      ],
+      "tools_en": [
+        "Grout syringe",
+        "Trowel",
+        "Soft brushes",
+        "Crack gauge",
+        "Water sprayer"
+      ],
+      "severities": {
+        "1": {
+          "steps_ar": [
+            "رصد الشق بمؤشر قياس وصورة مؤرخة لمعرفة هل هو نشط",
+            "تنظيف الشق من الغبار بفرشاة ناعمة ثم سده بملاط طيني ناعم في اللياسة فقط"
+          ],
+          "steps_en": [
+            "Monitor the crack with a gauge and a dated photo to see whether it is active",
+            "Brush the dust out, then close it with a fine mud slurry in the plaster only"
+          ],
+          "fix_water_source_first": false,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [],
+          "extra_materials_en": []
+        },
+        "2": {
+          "steps_ar": [
+            "تثبيت مؤشر قياس وقراءته قبل أي تدخل",
+            "ترطيب جوانب الشق ثم حقنه بمونة طينية ناعمة على مراحل من الأسفل إلى الأعلى",
+            "إعادة لياسة السطح بطين مطابق بعد جفاف الحقن"
+          ],
+          "steps_en": [
+            "Fit a crack gauge and read it before any intervention",
+            "Dampen the crack sides, then inject a fine mud grout in stages from the bottom up",
+            "Re-plaster the face with matching earth once the grout is dry"
+          ],
+          "fix_water_source_first": false,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [],
+          "extra_materials_en": []
+        },
+        "3": {
+          "steps_ar": [
+            "إحالة الشق إلى مهندس إنشائي قبل أي تعبئة (شق إنشائي محتمل)",
+            "تدعيم مؤقت وعزل المنطقة إن كان على مسار الزوار",
+            "بعد التقييم: تخييط الشق باللبن أو الخشب ثم الحقن بمونة طينية"
+          ],
+          "steps_en": [
+            "Refer the crack to a structural engineer before any filling (possibly structural)",
+            "Temporary shoring and a cordon if it is on a visitor route",
+            "After the assessment: stitch the crack with mud bricks or timber, then grout with mud"
+          ],
+          "fix_water_source_first": false,
+          "refer_to_engineer": true,
+          "test_on_small_area_first": false,
+          "cordon_off": true,
+          "extra_materials_ar": [
+            "لبن (طوب طيني) بمقاس الأصل",
+            "خشب أثل معالج"
+          ],
+          "extra_materials_en": [
+            "Adobe (mud bricks) sized like the original",
+            "Treated tamarisk timber"
+          ]
+        }
+      }
+    },
+    {
+      "id": "plaster_loss",
+      "core": true,
+      "name_ar": "فقد اللياسة",
+      "name_en": "Plaster loss",
+      "citation": {
+        "source": "crosby_2009",
+        "category_en": "stabilization of plaster/render",
+        "category_ar": "تثبيت اللياسة",
+        "section": null
+      },
+      "confirmed_by": null,
+      "guidance": null,
+      "materials_ar": [
+        "طين محلي مطابق لتركيبة الأصل",
+        "رمل ناعم",
+        "تبن مقطع",
+        "ماء نظيف"
+      ],
+      "materials_en": [
+        "Local earth matching the original mix",
+        "Fine sand",
+        "Chopped straw",
+        "Clean water"
+      ],
+      "tools_ar": [
+        "مسطرين",
+        "فرش ناعمة",
+        "بخاخ ماء",
+        "مطرقة خشبية خفيفة للفحص بالطرق"
+      ],
+      "tools_en": [
+        "Trowel",
+        "Soft brushes",
+        "Water sprayer",
+        "Light wooden mallet for the tap test"
+      ],
+      "severities": {
+        "1": {
+          "steps_ar": [
+            "تثبيت حواف اللياسة المتبقية بملاط طيني حتى لا يتسع الفقد",
+            "رصد المنطقة في المسح القادم"
+          ],
+          "steps_en": [
+            "Fix the edges of the remaining plaster with mud mortar so the loss does not spread",
+            "Check the area again in the next survey"
+          ],
+          "fix_water_source_first": false,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [],
+          "extra_materials_en": []
+        },
+        "2": {
+          "steps_ar": [
+            "الفحص بالطرق الخفيف لتحديد الأجزاء المنفصلة خلف السطح",
+            "إزالة اللياسة المنفصلة أو الإسمنتية غير المتوافقة فقط",
+            "إعادة اللياسة بطين مطابق على طبقات، مع ترطيب السطح قبل كل طبقة"
+          ],
+          "steps_en": [
+            "Tap-test to find the parts that are detached behind the surface",
+            "Remove only the detached plaster or any incompatible cement plaster",
+            "Re-plaster with matching earth in layers, dampening the surface before each layer"
+          ],
+          "fix_water_source_first": false,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [],
+          "extra_materials_en": []
+        },
+        "3": {
+          "steps_ar": [
+            "تحديد السبب أولاً: رطوبة أو أملاح خلف اللياسة، أو لياسة إسمنتية (جدول الهيئة للحالات المتشابهة)",
+            "معالجة مصدر الرطوبة إن وجد، وإزالة الإسمنت كاملاً",
+            "فحص اللبن تحت اللياسة وإصلاحه، ثم إعادة اللياسة كاملة على طبقات"
+          ],
+          "steps_en": [
+            "Find the cause first: moisture or salts behind the plaster, or a cement plaster (DGDA look-alike table)",
+            "Treat any moisture source and remove all cement",
+            "Check and repair the mud bricks underneath, then re-plaster the whole area in layers"
+          ],
+          "fix_water_source_first": true,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [
+            "لبن (طوب طيني) بمقاس الأصل"
+          ],
+          "extra_materials_en": [
+            "Adobe (mud bricks) sized like the original"
+          ]
+        }
+      }
+    },
+    {
+      "id": "base_erosion",
+      "core": true,
+      "name_ar": "تآكل القاعدة",
+      "name_en": "Base erosion",
+      "citation": {
+        "source": "crosby_2009",
+        "category_en": "repair of wall bases",
+        "category_ar": "إصلاح قاعدة الجدار",
+        "section": null
+      },
+      "confirmed_by": null,
+      "guidance": null,
+      "materials_ar": [
+        "طين محلي مطابق لتركيبة الأصل",
+        "رمل ناعم",
+        "تبن مقطع",
+        "ماء نظيف"
+      ],
+      "materials_en": [
+        "Local earth matching the original mix",
+        "Fine sand",
+        "Chopped straw",
+        "Clean water"
+      ],
+      "tools_ar": [
+        "مسطرين",
+        "بخاخ ماء",
+        "ميزان ماء",
+        "جهاز قياس الرطوبة",
+        "دعامات خشبية مؤقتة"
+      ],
+      "tools_en": [
+        "Trowel",
+        "Water sprayer",
+        "Spirit level",
+        "Moisture meter",
+        "Temporary timber shoring"
+      ],
+      "severities": {
+        "1": {
+          "steps_ar": [
+            "إزالة التربة والمخلفات المتراكمة عند القاعدة وتحسين ميل التصريف بعيداً عن الجدار",
+            "قياس الرطوبة عند القاعدة ورصدها"
+          ],
+          "steps_en": [
+            "Clear soil and debris piled at the base and slope the drainage away from the wall",
+            "Measure the moisture at the base and keep watching it"
+          ],
+          "fix_water_source_first": true,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [],
+          "extra_materials_en": []
+        },
+        "2": {
+          "steps_ar": [
+            "معالجة التصريف ومصدر الرطوبة أولاً",
+            "إعادة بناء الوجه المتآكل باللبن والمونة الطينية المطابقة",
+            "لياسة تضحوية عند القاعدة تتجدد دورياً"
+          ],
+          "steps_en": [
+            "Fix the drainage and the moisture source first",
+            "Rebuild the eroded face with matching mud bricks and mud mortar",
+            "A sacrificial plaster at the base, renewed periodically"
+          ],
+          "fix_water_source_first": true,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [
+            "لبن (طوب طيني) بمقاس الأصل"
+          ],
+          "extra_materials_en": [
+            "Adobe (mud bricks) sized like the original"
+          ]
+        },
+        "3": {
+          "steps_ar": [
+            "تصعيد عاجل: عزل المنطقة عن الزوار وتدعيم مؤقت (س14)",
+            "تقييم إنشائي وترميمي للأساس الحجري والأحمال",
+            "معالجة مصدر الماء، ثم إعادة بناء القاعدة باللبن والحجر المتوافق على مراحل"
+          ],
+          "steps_en": [
+            "Escalate now: cordon the area off from visitors and add temporary shoring (Q14)",
+            "Structural and conservation assessment of the stone foundation and the loads",
+            "Treat the water source, then rebuild the base in stages with compatible adobe and stone"
+          ],
+          "fix_water_source_first": true,
+          "refer_to_engineer": true,
+          "test_on_small_area_first": false,
+          "cordon_off": true,
+          "extra_materials_ar": [
+            "لبن (طوب طيني) بمقاس الأصل"
+          ],
+          "extra_materials_en": [
+            "Adobe (mud bricks) sized like the original"
+          ]
+        }
+      }
+    },
+    {
+      "id": "voids_burrows",
+      "core": true,
+      "name_ar": "الفجوات والجحور",
+      "name_en": "Voids and burrows",
+      "citation": {
+        "source": "crosby_2009",
+        "category_en": "filling of voids",
+        "category_ar": "إصلاح الفجوات",
+        "section": null
+      },
+      "confirmed_by": null,
+      "guidance": {
+        "en": "DGDA Q8: a hole may be a rodent or insect burrow (control, then fill) or an original opening (do not fill).",
+        "ar": "جدول الهيئة (س8): الفجوة قد تكون جحر قوارض أو حشرات (مكافحة ثم ملء) أو فتحة أصلية (لا تُملأ)."
+      },
+      "materials_ar": [
+        "طين محلي مطابق لتركيبة الأصل",
+        "رمل ناعم",
+        "تبن مقطع",
+        "ماء نظيف"
+      ],
+      "materials_en": [
+        "Local earth matching the original mix",
+        "Fine sand",
+        "Chopped straw",
+        "Clean water"
+      ],
+      "tools_ar": [
+        "مسطرين",
+        "فرش ناعمة",
+        "بخاخ ماء"
+      ],
+      "tools_en": [
+        "Trowel",
+        "Soft brushes",
+        "Water sprayer"
+      ],
+      "severities": {
+        "1": {
+          "steps_ar": [
+            "التأكد أولاً أنها ليست فتحة أصلية (تهوية أو تثبيت خشب): الفتحة الأصلية لا تُملأ",
+            "البحث عن آثار الحشرات والقوارض، ثم سد الفجوة الصغيرة بمونة طينية"
+          ],
+          "steps_en": [
+            "Check first that it is not an original opening (ventilation or a timber socket): original openings are not filled",
+            "Look for signs of insects or rodents, then close the small hole with mud mortar"
+          ],
+          "fix_water_source_first": false,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [],
+          "extra_materials_en": []
+        },
+        "2": {
+          "steps_ar": [
+            "مكافحة الحشرات أو القوارض إن وجدت آثارها",
+            "تنظيف الفجوة وترطيبها ثم ملؤها بمونة طينية وكسر اللبن على طبقات"
+          ],
+          "steps_en": [
+            "Treat insects or rodents if there are signs of them",
+            "Clean and dampen the void, then fill it in layers with mud mortar and broken adobe"
+          ],
+          "fix_water_source_first": false,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [
+            "لبن (طوب طيني) بمقاس الأصل"
+          ],
+          "extra_materials_en": [
+            "Adobe (mud bricks) sized like the original"
+          ]
+        },
+        "3": {
+          "steps_ar": [
+            "تقدير عمق الفجوة وأثرها على الجدار الحامل، وإحالتها لمهندس إن كانت عميقة",
+            "المكافحة أولاً، ثم البناء باللبن والمونة الطينية حتى سطح الجدار ثم اللياسة"
+          ],
+          "steps_en": [
+            "Estimate how deep the void goes and what it does to the load-bearing wall; refer deep ones to an engineer",
+            "Pest control first, then build up with adobe and mud mortar to the wall face, then plaster"
+          ],
+          "fix_water_source_first": false,
+          "refer_to_engineer": true,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [
+            "لبن (طوب طيني) بمقاس الأصل"
+          ],
+          "extra_materials_en": [
+            "Adobe (mud bricks) sized like the original"
+          ]
+        }
+      }
+    },
+    {
+      "id": "rain_grooves",
+      "core": true,
+      "name_ar": "أخاديد الأمطار",
+      "name_en": "Rain grooves",
+      "citation": {
+        "source": "team_proposal",
+        "category_en": null,
+        "category_ar": null,
+        "section": null
+      },
+      "confirmed_by": null,
+      "guidance": {
+        "en": "DGDA Q8: runoff from a damaged scupper (repair the scupper, then fill the groove) or wind erosion (protective plaster).",
+        "ar": "جدول الهيئة (س8): جريان مياه من مرزام تالف (إصلاح المرزام ثم ملء الأخدود) أو تآكل رياح (لياسة واقية)."
+      },
+      "materials_ar": [
+        "طين محلي مطابق لتركيبة الأصل",
+        "رمل ناعم",
+        "تبن مقطع",
+        "ماء نظيف"
+      ],
+      "materials_en": [
+        "Local earth matching the original mix",
+        "Fine sand",
+        "Chopped straw",
+        "Clean water"
+      ],
+      "tools_ar": [
+        "مسطرين",
+        "بخاخ ماء",
+        "فرش ناعمة"
+      ],
+      "tools_en": [
+        "Trowel",
+        "Water sprayer",
+        "Soft brushes"
+      ],
+      "severities": {
+        "1": {
+          "steps_ar": [
+            "تحديد مصدر الجريان: مرزام تالف أو رأس جدار متضرر",
+            "ملء الأخدود السطحي بلياسة طينية"
+          ],
+          "steps_en": [
+            "Find where the runoff comes from: a damaged scupper or a damaged wall top",
+            "Fill the shallow groove with mud plaster"
+          ],
+          "fix_water_source_first": true,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [],
+          "extra_materials_en": []
+        },
+        "2": {
+          "steps_ar": [
+            "إصلاح المرزام أو رأس الجدار أولاً",
+            "ملء الأخدود بمونة طينية على طبقات ثم إعادة اللياسة"
+          ],
+          "steps_en": [
+            "Repair the scupper or the wall top first",
+            "Fill the groove with mud mortar in layers, then re-plaster"
+          ],
+          "fix_water_source_first": true,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [],
+          "extra_materials_en": []
+        },
+        "3": {
+          "steps_ar": [
+            "إصلاح مصدر الماء وتغطية رأس الجدار باللبن",
+            "إعادة بناء الأخدود العميق باللبن والمونة الطينية ثم اللياسة"
+          ],
+          "steps_en": [
+            "Repair the water source and cap the wall top with mud bricks",
+            "Rebuild the deep groove with adobe and mud mortar, then plaster"
+          ],
+          "fix_water_source_first": true,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [
+            "لبن (طوب طيني) بمقاس الأصل"
+          ],
+          "extra_materials_en": [
+            "Adobe (mud bricks) sized like the original"
+          ]
+        }
+      }
+    },
+    {
+      "id": "salt_efflorescence",
+      "core": true,
+      "name_ar": "تزهر الأملاح",
+      "name_en": "Salt efflorescence",
+      "citation": {
+        "source": "team_proposal",
+        "category_en": null,
+        "category_ar": null,
+        "section": null
+      },
+      "confirmed_by": null,
+      "guidance": {
+        "en": "DGDA Q8: white spots may be salts (treat the moisture, remove the salts) or lime residue or a recent repair (no intervention).",
+        "ar": "جدول الهيئة (س8): البقع البيضاء قد تكون أملاحاً (معالجة الرطوبة وإزالة الأملاح) أو بقايا جير أو ترميم حديث (لا تدخل)."
+      },
+      "materials_ar": [
+        "طين محلي مطابق لتركيبة الأصل",
+        "رمل ناعم",
+        "ماء نظيف"
+      ],
+      "materials_en": [
+        "Local earth matching the original mix",
+        "Fine sand",
+        "Clean water"
+      ],
+      "tools_ar": [
+        "فرش ناعمة",
+        "جهاز قياس الرطوبة",
+        "مسطرين"
+      ],
+      "tools_en": [
+        "Soft brushes",
+        "Moisture meter",
+        "Trowel"
+      ],
+      "severities": {
+        "1": {
+          "steps_ar": [
+            "إزالة الأملاح السطحية بالفرشاة الجافة دون ماء",
+            "قياس الرطوبة في المنطقة ورصدها"
+          ],
+          "steps_en": [
+            "Brush the surface salts off dry, without water",
+            "Measure the moisture in the area and keep watching it"
+          ],
+          "fix_water_source_first": true,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [],
+          "extra_materials_en": []
+        },
+        "2": {
+          "steps_ar": [
+            "تحديد مصدر الرطوبة ومعالجته",
+            "كمادات طينية لسحب الأملاح بعد تجربتها على مساحة صغيرة"
+          ],
+          "steps_en": [
+            "Find and treat the moisture source",
+            "Clay poultices to draw the salts out, after a test on a small area"
+          ],
+          "fix_water_source_first": true,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": true,
+          "cordon_off": false,
+          "extra_materials_ar": [
+            "قماش قطني للكمادات"
+          ],
+          "extra_materials_en": [
+            "Cotton cloth for poultices"
+          ]
+        },
+        "3": {
+          "steps_ar": [
+            "تحليل عينات من التربة والأملاح لتحديد نوعها واختيار مونة متوافقة (س8)",
+            "معالجة مصدر الرطوبة، وإزالة اللياسة المتضررة بالأملاح وإعادتها على طبقات"
+          ],
+          "steps_en": [
+            "Analyse soil and salt samples to identify the salts and pick a compatible mortar (Q8)",
+            "Treat the moisture source, remove the salt-damaged plaster and re-plaster in layers"
+          ],
+          "fix_water_source_first": true,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": true,
+          "cordon_off": false,
+          "extra_materials_ar": [],
+          "extra_materials_en": []
+        }
+      }
+    },
+    {
+      "id": "parapet_loss",
+      "core": false,
+      "name_ar": "فقد الشرفات والزخارف",
+      "name_en": "Parapet and decoration loss",
+      "citation": {
+        "source": "team_proposal",
+        "category_en": null,
+        "category_ar": null,
+        "section": null
+      },
+      "confirmed_by": null,
+      "guidance": null,
+      "materials_ar": [
+        "طين محلي مطابق لتركيبة الأصل",
+        "تبن مقطع",
+        "ماء نظيف"
+      ],
+      "materials_en": [
+        "Local earth matching the original mix",
+        "Chopped straw",
+        "Clean water"
+      ],
+      "tools_ar": [
+        "مسطرين",
+        "ميزان ماء",
+        "بخاخ ماء"
+      ],
+      "tools_en": [
+        "Trowel",
+        "Spirit level",
+        "Water sprayer"
+      ],
+      "severities": {
+        "1": {
+          "steps_ar": [
+            "توثيق الشكل الأصلي بالصور والقياس قبل أي تدخل",
+            "تثبيت الأجزاء المتبقية بملاط طيني"
+          ],
+          "steps_en": [
+            "Document the original shape with photos and measurements before any work",
+            "Fix the remaining parts with mud mortar"
+          ],
+          "fix_water_source_first": false,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [],
+          "extra_materials_en": []
+        },
+        "2": {
+          "steps_ar": [
+            "تغطية رأس الجدار باللبن لحمايته من المطر",
+            "إعادة بناء الجزء المفقود باللبن حسب التوثيق"
+          ],
+          "steps_en": [
+            "Cap the wall top with mud bricks to protect it from rain",
+            "Rebuild the missing part in adobe following the documentation"
+          ],
+          "fix_water_source_first": true,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [
+            "لبن (طوب طيني) بمقاس الأصل"
+          ],
+          "extra_materials_en": [
+            "Adobe (mud bricks) sized like the original"
+          ]
+        },
+        "3": {
+          "steps_ar": [
+            "عزل المنطقة أسفلها إن كانت فوق مسار الزوار (خطر سقوط، س14)",
+            "تثبيت مؤقت ثم إعادة بناء الشرفات باللبن حسب التوثيق، وتغطية رأس الجدار"
+          ],
+          "steps_en": [
+            "Cordon off the area below if it is above a visitor route (falling risk, Q14)",
+            "Temporary fixing, then rebuild the parapets in adobe following the documentation, and cap the wall top"
+          ],
+          "fix_water_source_first": true,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": true,
+          "extra_materials_ar": [
+            "لبن (طوب طيني) بمقاس الأصل"
+          ],
+          "extra_materials_en": [
+            "Adobe (mud bricks) sized like the original"
+          ]
+        }
+      }
+    },
+    {
+      "id": "timber_decay",
+      "core": false,
+      "name_ar": "تلف العناصر الخشبية",
+      "name_en": "Timber decay",
+      "citation": {
+        "source": "team_proposal",
+        "category_en": null,
+        "category_ar": null,
+        "section": null
+      },
+      "confirmed_by": null,
+      "guidance": null,
+      "materials_ar": [
+        "خشب أثل معالج",
+        "طين محلي مطابق لتركيبة الأصل"
+      ],
+      "materials_en": [
+        "Treated tamarisk timber",
+        "Local earth matching the original mix"
+      ],
+      "tools_ar": [
+        "فرش ناعمة",
+        "دعامات خشبية مؤقتة"
+      ],
+      "tools_en": [
+        "Soft brushes",
+        "Temporary timber shoring"
+      ],
+      "severities": {
+        "1": {
+          "steps_ar": [
+            "فحص الخشب بالنقر ورصد آثار الحشرات",
+            "تنظيفه وحمايته من المطر"
+          ],
+          "steps_en": [
+            "Probe the timber and look for insect signs",
+            "Clean it and protect it from rain"
+          ],
+          "fix_water_source_first": false,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [],
+          "extra_materials_en": []
+        },
+        "2": {
+          "steps_ar": [
+            "معالجة الحشرات إن وجدت",
+            "تقوية الأجزاء الضعيفة أو استبدالها جزئياً بخشب أثل معالج"
+          ],
+          "steps_en": [
+            "Treat insects if present",
+            "Strengthen the weak parts or replace them in part with treated tamarisk"
+          ],
+          "fix_water_source_first": false,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [
+            "خشب أثل معالج"
+          ],
+          "extra_materials_en": [
+            "Treated tamarisk timber"
+          ]
+        },
+        "3": {
+          "steps_ar": [
+            "تدعيم مؤقت لما يحمله الخشب، وإحالة لمهندس",
+            "استبدال العنصر بخشب أثل معالج بنفس المقاس"
+          ],
+          "steps_en": [
+            "Temporary support for what the timber carries, and refer to an engineer",
+            "Replace the element with treated tamarisk of the same size"
+          ],
+          "fix_water_source_first": false,
+          "refer_to_engineer": true,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [
+            "خشب أثل معالج"
+          ],
+          "extra_materials_en": [
+            "Treated tamarisk timber"
+          ]
+        }
+      }
+    },
+    {
+      "id": "biological_growth",
+      "core": false,
+      "name_ar": "النمو الحيوي",
+      "name_en": "Biological growth",
+      "citation": {
+        "source": "team_proposal",
+        "category_en": null,
+        "category_ar": null,
+        "section": null
+      },
+      "confirmed_by": null,
+      "guidance": null,
+      "materials_ar": [
+        "طين محلي مطابق لتركيبة الأصل",
+        "ماء نظيف"
+      ],
+      "materials_en": [
+        "Local earth matching the original mix",
+        "Clean water"
+      ],
+      "tools_ar": [
+        "فرش ناعمة",
+        "مسطرين",
+        "جهاز قياس الرطوبة"
+      ],
+      "tools_en": [
+        "Soft brushes",
+        "Trowel",
+        "Moisture meter"
+      ],
+      "severities": {
+        "1": {
+          "steps_ar": [
+            "إزالة النمو يدوياً بالفرشاة الجافة",
+            "رصد الرطوبة في المنطقة"
+          ],
+          "steps_en": [
+            "Remove the growth by hand with a dry brush",
+            "Watch the moisture in the area"
+          ],
+          "fix_water_source_first": true,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [],
+          "extra_materials_en": []
+        },
+        "2": {
+          "steps_ar": [
+            "معالجة مصدر الرطوبة الذي يغذي النمو",
+            "إزالة النمو ثم ترميم السطح بلياسة طينية"
+          ],
+          "steps_en": [
+            "Treat the moisture that feeds the growth",
+            "Remove the growth, then repair the surface with mud plaster"
+          ],
+          "fix_water_source_first": true,
+          "refer_to_engineer": false,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [],
+          "extra_materials_en": []
+        },
+        "3": {
+          "steps_ar": [
+            "إزالة الجذور النافذة في الجدار بحذر دون خلخلة اللبن",
+            "معالجة الرطوبة ثم إعادة بناء المواضع المتضررة"
+          ],
+          "steps_en": [
+            "Remove roots that went into the wall carefully, without loosening the bricks",
+            "Treat the moisture, then rebuild the damaged spots"
+          ],
+          "fix_water_source_first": true,
+          "refer_to_engineer": true,
+          "test_on_small_area_first": false,
+          "cordon_off": false,
+          "extra_materials_ar": [
+            "لبن (طوب طيني) بمقاس الأصل"
+          ],
+          "extra_materials_en": [
+            "Adobe (mud bricks) sized like the original"
+          ]
+        }
+      }
+    }
+  ]
+}

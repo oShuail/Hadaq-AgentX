@@ -64,7 +64,7 @@ The AI worker calls `chain.process(request, findings, detector=...)` with the co
 | 1 Change | Same zone and type in `previous_findings`: `unchanged`, or `grown` if the severity went up; otherwise `new`. Only when the worker left `change` empty | ASSUMED rule |
 | 2 Suspected | `structural_deformation`, `incompatible_repair` (and anything marked suspected) get a priority but no treatment: referred to the specialist | DGDA Q11 |
 | 3 Look-alike | `lookalikes.lookalike_for(finding)`; the chain never picks an option | DGDA Q8 |
-| 4 Priority | `prioritize(finding, wall)`: six criteria and four levels; scores and weights are ours | DGDA Q4, Q14; ASSUMED numbers (`priority_fallback.py`, until B2) |
+| 4 Priority | `prioritize(finding, wall, forecast)`: six criteria and four levels; a zone the 7-day forecast takes above critical moisture is at least high; scores and weights are ours | DGDA Q4, Q14; ASSUMED numbers (`priority.py`, B2) |
 | 5 Work order | One draft per confirmed finding from `treatments.json` (until B1): look-alike evidence first, then the table's first steps and treatment, materials, tools. Always `draft_needs_field_check` | Treatment table |
 | 6 Verifier | `verifier.check_work_order`: no citation, or a team proposal cited as approved, keeps the draft out | DGDA Q7 |
 | 7 Summary | Template in Arabic and English ending "القرار النهائي للمختص". An LLM may reword it (text only); a changed number or zone, or a missing closing, keeps the template. `chain` says which was used | DGDA Q14: the agent flags, the conservator decides |

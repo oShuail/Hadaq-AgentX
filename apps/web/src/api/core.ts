@@ -7,9 +7,11 @@ import type {
   Registry,
   ReviewRequest,
   Role,
+  SimulationResult,
   SitePriorityRow,
   Survey,
   SurveyRequest,
+  WeatherMode,
 } from "../types/contracts";
 
 const V2 = `${CORE_URL}/api/v2`;
@@ -24,10 +26,10 @@ export class CoreError extends Error {
   }
 }
 
-async function call<T>(path: string, role: Role, init: RequestInit = {}): Promise<T> {
+async function call<T>(path: string, role: Role, init: RequestInit = {}, base = V2): Promise<T> {
   const headers: Record<string, string> = { "X-Hadaq-User": role };
   if (init.body) headers["Content-Type"] = "application/json";
-  const response = await fetch(`${V2}${path}`, { ...init, headers });
+  const response = await fetch(`${base}${path}`, { ...init, headers });
   if (!response.ok) {
     let detail = "";
     try {
@@ -39,6 +41,14 @@ async function call<T>(path: string, role: Role, init: RequestInit = {}): Promis
     throw new CoreError(detail || `${path}: ${response.status}`, response.status);
   }
   return (await response.json()) as T;
+}
+
+/** A simulation run as the core stores it (GET /simulations/{run_id}). */
+export interface SimulationRun {
+  run_id: string;
+  status: "running" | "done" | "failed";
+  error: string | null;
+  result: SimulationResult | null;
 }
 
 export const core = {
@@ -63,4 +73,11 @@ export const core = {
   // 409 while any finding is pending, or when already approved
   approve: (inspectionId: string) =>
     call<Inspection>(`/inspections/${encodeURIComponent(inspectionId)}/approve`, "conservator", { method: "POST" }),
+  // a simulation through the core: forwarded to the simulation service (:8200, B3), the Java model as the fallback
+  simulate: (scenario: string, weather: { mode: WeatherMode; hours: number }, buildingId = "B01", wallId = "W01") =>
+    call<{ run_id: string; status: string }>("/simulations", "site_manager", {
+      method: "POST",
+      body: JSON.stringify({ building_id: buildingId, wall_id: wallId, scenario, weather, requested_by: "web" }),
+    }),
+  simulation: (runId: string) => call<SimulationRun>(`/simulations/${encodeURIComponent(runId)}`, "site_manager", {}, CORE_URL),
 };

@@ -1,7 +1,8 @@
 """Agents API (owner: Omar).
 
 Run:  uvicorn hadaq_agents.server:app --reload --port 8100
-LLM:  HADAQ_LLM=anthropic:claude-sonnet-5-5 (needs ANTHROPIC_API_KEY) or HADAQ_LLM=mock (default, no key needed).
+LLM:  HADAQ_LLM=anthropic:claude-sonnet-5-5 (needs ANTHROPIC_API_KEY), HADAQ_LLM=ollama:<model> (a local model, O3:
+      nothing leaves the laptop; pip install -e "services/agents[local]") or HADAQ_LLM=mock (default, no key needed).
 
 POST /agents/chat     user questions from the web chat
 POST /agents/trigger  events forwarded by the API (storm_started, moisture_anomaly, detection_ready)

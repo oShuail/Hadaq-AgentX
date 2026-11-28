@@ -259,3 +259,12 @@ def test_mock_chat_answers_the_last_survey_question(core, message, closing):
     assert [c["name"] for c in response.tool_calls] == ["get_latest_inspection"]
     assert "R1C4" in response.answer and response.answer.endswith(closing)
     assert "ins_0c1d2e3f4a5b" in response.evidence_ids and response.unverified_numbers == []
+
+
+def test_a_local_model_gets_ollama_settings_not_anthropic_ones(monkeypatch):
+    from hadaq_agents.graph import model_settings
+
+    monkeypatch.setenv("OLLAMA_URL", "http://127.0.0.1:11434")
+    local = model_settings("ollama:qwen2.5:7b")
+    assert local["base_url"] == "http://127.0.0.1:11434" and "betas" not in local and "timeout" not in local
+    assert "betas" in model_settings("anthropic:claude-sonnet-5-5")

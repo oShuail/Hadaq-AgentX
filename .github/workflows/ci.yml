@@ -18,6 +18,11 @@ jobs:
             RANGE="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
           elif git cat-file -e "${{ github.event.before }}^{commit}" 2>/dev/null; then
             RANGE="${{ github.event.before }}..${{ github.sha }}"
+          elif [ "${{ github.ref_name }}" != "${{ github.event.repository.default_branch }}" ] \
+               && git rev-parse -q --verify "origin/${{ github.event.repository.default_branch }}" >/dev/null; then
+            # a new branch: only its own commits, the ones not on the default branch yet
+            # (the default branch's history was checked when it was pushed)
+            RANGE="origin/${{ github.event.repository.default_branch }}..${{ github.sha }}"
           else
             RANGE="${{ github.sha }}"
           fi

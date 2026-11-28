@@ -1,3 +1,5 @@
+import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,6 +9,30 @@ import { defineConfig, type Plugin } from "vite";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SITE_DIR = resolve(here, "public/site");
+
+/**
+ * The version shown small in the UI: the newest release tag on main (v0.2.3) from `git describe`, plus how many
+ * commits the build is past it and the short commit (v0.2.3+2 · 1a2b3c4). Releases are tagged on every merge to main
+ * by .github/workflows/release.yml. Without git (a hosted build from a tarball) it falls back to VITE_APP_VERSION,
+ * then the package.json version.
+ */
+function appVersion(): { version: string; commit: string; tag: string } {
+  const git = (args: string) => execSync(`git ${args}`, { cwd: here, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  const pkg = (JSON.parse(readFileSync(resolve(here, "package.json"), "utf8")) as { version: string }).version;
+  const fromEnv = process.env.VITE_APP_VERSION;
+  let commit = (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.RENDER_GIT_COMMIT ?? "").slice(0, 7);
+  try {
+    commit = git("rev-parse --short HEAD");
+    // v0.2.3-2-g1a2b3c4 (2 commits past v0.2.3), or v0.2.3-0-g... exactly on the tag
+    const m = git('describe --tags --long --match "v[0-9]*"').match(/^(v[\d.]+)-(\d+)-g[0-9a-f]+$/);
+    if (m) return { version: m[2] === "0" ? m[1] : `${m[1]}+${m[2]}`, commit, tag: m[1] };
+  } catch {
+    // no git or no release tag yet
+  }
+  const version = fromEnv || `v${pkg}`;
+  return { version, commit, tag: version.split("+")[0] };
+}
+const VERSION = appVersion();
 
 /**
  * Dev-only helper for the site data bake (http://localhost:5173/bake.html, see tools/site_data/README.md).
@@ -48,6 +74,11 @@ function siteBake(): Plugin {
 
 export default defineConfig({
   plugins: [react(), siteBake()],
+  define: {
+    __APP_VERSION__: JSON.stringify(VERSION.version),
+    __APP_COMMIT__: JSON.stringify(VERSION.commit),
+    __APP_TAG__: JSON.stringify(VERSION.tag),
+  },
   build: {
     rollupOptions: { input: { main: resolve(here, "index.html") } }, // bake.html is a dev tool, not part of the app
     chunkSizeWarningLimit: 1500, // three.js

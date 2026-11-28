@@ -1,3 +1,5 @@
+import VersionTag from "./VersionTag";
+
 // Top-left tower (owner: Omar): the Hadaq mark, the title and the four tabs.
 export type Tab = "explore" | "twin" | "agent" | "activity" | "priority";
 
@@ -18,7 +20,9 @@ export default function BrandTower({ tab, onTab }: { tab: Tab; onTab: (t: Tab) =
         <div className="hud-brand">
           <span className="ar" lang="ar">حَدَق</span>
           <div>
-            <strong>HADAQ</strong>
+            <strong>
+              HADAQ <VersionTag />
+            </strong>
             <span>At-Turaif digital twin</span>
           </div>
         </div>

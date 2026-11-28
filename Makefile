@@ -4,7 +4,7 @@ VENV := .venv
 BIN := $(VENV)/bin
 LOAD_ENV := set -a; [ -f .env ] && . ./.env; set +a;
 
-.PHONY: setup venv vision-ml web-install hooks up down api core core-test demo-reset agents ai web sensors camera vision simsvc sim test
+.PHONY: setup venv vision-ml web-install hooks up down api core core-test demo-reset agents ai web sensors camera vision simsvc sim e2e test
 
 setup: venv web-install hooks ## everything a new teammate needs
 	@[ -f .env ] || cp .env.example .env
@@ -66,6 +66,9 @@ simsvc: ## simulation service, http://localhost:8200/docs (the core forwards sim
 
 sim: ## Basma: one scenario from the command line
 	$(LOAD_ENV) $(BIN)/python -m hadaq_sim.cli run --scenario storm_replay
+
+e2e: ## the whole loop against running core, AI worker and simulation service (tools/e2e_check.py)
+	$(LOAD_ENV) $(BIN)/python tools/e2e_check.py --core http://localhost:8080
 
 test:
 	$(BIN)/pytest -q packages/hadaq_schemas/tests services/simulation/tests services/api/tests services/agents/tests services/vision/tests services/ai/tests devices/sensor-sim/tests

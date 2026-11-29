@@ -31,6 +31,7 @@ struct QueueView: View {
         .safeAreaInset(edge: .top, spacing: 0) { HadaqHeader(title: "الصور", subtitle: "CAPTURE QUEUE · OFFLINE READY") }
         .navigationTitle("الصور")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar) // the Hadaq header is the only title
         .refreshable {
             await Uploader.shared.drain(force: true)
             await TaskStore.shared.refresh()
@@ -46,10 +47,13 @@ struct QueueRow: View {
             Thumbnail(url: item.imageURL).frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(HadaqTheme.line))
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(item.buildingId) · \(item.wallId) · \(item.segment)").bold()
-                Text(item.queueStatus.labelAr).font(.caption).foregroundStyle(color)
+                Text(item.placeNameAr).bold().foregroundStyle(HadaqTheme.text).lineLimit(1)
+                Text(item.shotNameAr).font(.caption).foregroundStyle(HadaqTheme.soft)
+                Text(item.queueStatus.labelAr).font(.caption.bold()).foregroundStyle(color)
                 if let error = item.lastError {
-                    Text(error).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                    // A refusal or a failed analysis needs the surveyor; a network wait does not.
+                    Text(error).font(.caption2).lineLimit(2)
+                        .foregroundStyle(item.queueStatus == .failed || item.queueStatus == .rejected ? HadaqTheme.rose : HadaqTheme.soft)
                 }
             }
             Spacer()
@@ -64,8 +68,11 @@ struct QueueRow: View {
                 ProgressView()
             }
             if item.queueStatus == .failed || item.queueStatus == .rejected {
-                Button("إعادة") { Task { await Uploader.shared.retry(item) } }
-                    .buttonStyle(.bordered)
+                Button { Task { await Uploader.shared.retry(item) } } label: {
+                    Label("إعادة", systemImage: "arrow.clockwise").font(.caption.bold())
+                }
+                .buttonStyle(.bordered)
+                .tint(HadaqTheme.rose)
             }
         }
     }
@@ -75,7 +82,7 @@ struct QueueRow: View {
         case .analyzed: return HadaqTheme.sage
         case .failed, .rejected: return HadaqTheme.rose
         case .queued: return HadaqTheme.goldText
-        default: return .secondary
+        default: return HadaqTheme.soft
         }
     }
 }
@@ -87,7 +94,7 @@ struct Thumbnail: View {
 
     var body: some View {
         ZStack {
-            Color.secondary.opacity(0.15)
+            HadaqTheme.faint
             if let image { Image(uiImage: image).resizable().scaledToFill() }
         }
         .task(id: url) {
@@ -99,32 +106,100 @@ struct Thumbnail: View {
     }
 }
 
-/// The photo exactly as stored (faces already hidden) and the meta JSON that is sent with it.
+extension QueuedCapture {
+    /// "قصر سلوى · الواجهة الغربية الرئيسية" (codes only when the registry does not know the wall).
+    @MainActor var placeNameAr: String {
+        let registry = TaskStore.shared.registry
+        let building = registry?.building(buildingId)?.nameAr ?? buildingId
+        let wall = registry?.wall(buildingId, wallId)?.displayNameAr ?? wallId
+        return "\(building) · \(wall)"
+    }
+
+    /// "اللقطة 2 من 4 · وسط يسار الجدار", or the raw segment for a shot outside the wall's plan.
+    @MainActor var shotNameAr: String {
+        let plan = TaskStore.shared.shotPlan(buildingId: buildingId, wallId: wallId)
+        guard plan.shots.contains(segment) else { return segment }
+        let cols = TaskStore.shared.registry?.wall(buildingId, wallId)?.cols ?? 8
+        return plan.titleAr(segment, cols: cols)
+    }
+}
+
+/// The photo exactly as stored (faces already hidden), a readable summary, and the meta JSON that is sent with
+/// it folded under "تفاصيل تقنية".
 struct CaptureDetailView: View {
     let item: QueuedCapture
     @State private var image: UIImage?
 
+    private static let timeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ar@numbers=latn")
+        f.timeZone = HadaqJSON.riyadh
+        f.dateFormat = "EEEE d MMMM، h:mm a"
+        return f
+    }()
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 14) {
                 if let image {
-                    Image(uiImage: image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 8))
+                    Image(uiImage: image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 10))
+                        .accessibilityLabel("الصورة المحفوظة، الوجوه مخفية")
                 }
-                LabeledContent("الحالة", value: item.queueStatus.labelAr)
-                LabeledContent("الوجوه المخفية", value: "\(item.facesHidden)")
-                if let id = item.captureId { LabeledContent("capture_id", value: id) }
-                LabeledContent("المحاولات", value: "\(item.attempts)")
-                if let error = item.lastError { Text(error).font(.caption).foregroundStyle(.red) }
-                Text("meta").font(.headline)
-                Text(prettyMeta).font(.system(.caption2, design: .monospaced)).textSelection(.enabled)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(item.placeNameAr).font(.headline).foregroundStyle(HadaqTheme.text)
+                    Text(item.shotNameAr).font(.subheadline).foregroundStyle(HadaqTheme.goldText)
+                    Divider().overlay(HadaqTheme.faint)
+                    row("الحالة", item.queueStatus.labelAr)
+                    if let meta = item.meta {
+                        row("وقت التصوير", Self.timeFormatter.string(from: meta.capturedAt))
+                        row("المصدر", meta.source == "import" ? "من ألبوم الصور" : "الكاميرا")
+                        row("الوجوه المخفية", meta.facesHidden.map { String($0) } ?? "لم تُفحص على الهاتف (يفحصها الخادم)")
+                        row("ملاحظات الجودة", meta.quality.warnings.isEmpty ? "لا توجد"
+                            : meta.quality.warnings.map(QualityText.arabic).joined(separator: "، "))
+                        row("الزوايا", meta.cornersPx == nil ? "كامل الصورة" : "محددة")
+                    }
+                    if item.queueStatus == .analyzed {
+                        row("التلف المكتشف", "\(item.findingsCount)" + (item.urgent ? " · عاجل" : ""))
+                    }
+                    row("محاولات الرفع", "\(item.attempts)")
+                    if let error = item.lastError {
+                        Label(error, systemImage: "exclamationmark.triangle.fill").font(.caption)
+                            .foregroundStyle(item.queueStatus == .failed || item.queueStatus == .rejected ? HadaqTheme.rose : HadaqTheme.soft)
+                    }
+                }
+                .padding(14)
+                .background(HadaqTheme.panel, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(HadaqTheme.line))
+
+                DisclosureGroup {
+                    VStack(alignment: .leading, spacing: 6) {
+                        if let id = item.captureId { Text("capture_id: \(id)").font(.caption2.monospaced()) }
+                        Text("client_uuid: \(item.clientUuid)").font(.caption2.monospaced())
+                        Text(prettyMeta).font(.system(.caption2, design: .monospaced)).textSelection(.enabled)
+                    }
+                    .foregroundStyle(HadaqTheme.soft)
                     .environment(\.layoutDirection, .leftToRight)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 6)
+                } label: {
+                    Text("تفاصيل تقنية (المرسلة إلى الخادم)").font(.subheadline).foregroundStyle(HadaqTheme.text)
+                }
+                .tint(HadaqTheme.goldText)
             }
             .padding()
         }
         .background(HadaqTheme.background.ignoresSafeArea())
-        .navigationTitle(item.clientUuid.prefix(8))
+        .navigationTitle("الصورة")
+        .navigationBarTitleDisplayMode(.inline)
         .task { image = UIImage(contentsOfFile: item.imageURL.path) }
+    }
+
+    private func row(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(label).font(.caption).foregroundStyle(HadaqTheme.soft)
+            Spacer(minLength: 12)
+            Text(value).font(.caption.bold()).foregroundStyle(HadaqTheme.text).multilineTextAlignment(.trailing)
+        }
     }
 
     private var prettyMeta: String {

@@ -11,7 +11,8 @@ enum ImageChecks {
 
     struct Prepared {
         let image: UIImage
-        let facesHidden: Int
+        /// nil = the phone could not check for faces (Vision failed): sent as faces_hidden null so Spring checks.
+        let facesHidden: Int?
         let widthPx: Int
         let heightPx: Int
         let blurScore: Double
@@ -23,9 +24,10 @@ enum ImageChecks {
     static func prepare(image: UIImage) async -> Prepared? {
         await Task.detached(priority: .userInitiated) { () -> Prepared? in
             let up = upright(image)
-            let (hidden, faces) = hideFaces(up)
-            guard let cg = hidden.cgImage else { return nil }
-            return Prepared(image: hidden, facesHidden: faces, widthPx: cg.width, heightPx: cg.height, blurScore: blurScore(hidden))
+            // nil = faces were found but could not be pixelated: refuse the photo rather than save the faces.
+            guard let checked = hideFaces(up), let cg = checked.0.cgImage else { return nil }
+            let hidden = checked.0
+            return Prepared(image: hidden, facesHidden: checked.1, widthPx: cg.width, heightPx: cg.height, blurScore: blurScore(hidden))
         }.value
     }
 
@@ -52,14 +54,17 @@ enum ImageChecks {
     }
 
     /// Pixelates every face Vision finds (with a 20 % margin). Returns the new image and how many faces were hidden.
-    /// Expects an upright image (see `upright`).
-    static func hideFaces(_ image: UIImage) -> (UIImage, Int) {
-        guard let cg = image.cgImage else { return (image, 0) }
+    /// The count is nil when Vision could not run, so the upload says "not checked" (faces_hidden null) and Spring
+    /// checks the photo itself; 0 is only sent after a real check. Returns nil when faces were found but could not be
+    /// pixelated. Expects an upright image (see `upright`).
+    static func hideFaces(_ image: UIImage) -> (UIImage, Int?)? {
+        guard let cg = image.cgImage else { return (image, nil) }
         let request = VNDetectFaceRectanglesRequest()
         do {
             try VNImageRequestHandler(cgImage: cg, orientation: .up).perform([request])
         } catch {
-            return (image, 0)
+            print("Hadaq: face detection failed, faces_hidden = null so Spring checks: \(error)")
+            return (image, nil)
         }
         let faces = request.results ?? []
         guard !faces.isEmpty else { return (image, 0) }
@@ -81,7 +86,7 @@ enum ImageChecks {
                 .cropped(to: rect)
             out = pixelated.composited(over: out)
         }
-        guard let result = context.createCGImage(out, from: source.extent) else { return (image, 0) }
+        guard let result = context.createCGImage(out, from: source.extent) else { return nil }
         return (UIImage(cgImage: result, scale: 1, orientation: .up), faces.count)
     }
 

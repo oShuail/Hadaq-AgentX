@@ -11,6 +11,8 @@ struct WallView: View {
     @ObservedObject private var store = TaskStore.shared
     @Query(sort: \QueuedCapture.createdAt, order: .reverse) private var allItems: [QueuedCapture]
     @State private var segment = "full"
+    @State private var resetView = 0
+    @State private var show3DFull = false
     @State private var showCamera = false
     @State private var picked: PhotosPickerItem?
     @State private var imported: Shot?
@@ -18,37 +20,83 @@ struct WallView: View {
     @State private var importError: String?
 
     private var task: SurveyTask? { store.task(buildingId: building.id, wallId: wall.id) }
-    private var shots: [String] { task?.requiredShots.isEmpty == false ? task!.requiredShots : ["full"] }
+    /// The photos this wall needs, in order (C1-C2, C3-C4, ... for W01).
+    private var plan: WallShotPlan { store.shotPlan(buildingId: building.id, wallId: wall.id) }
     private var items: [QueuedCapture] { allItems.filter { $0.buildingId == building.id && $0.wallId == wall.id } }
+    /// Shots with a photo on the phone (not refused by Spring) or already counted by the server.
+    private var taken: Set<String> {
+        Set(items.filter { $0.queueStatus != .rejected }.map(\.segment)).union(task?.doneShots ?? [])
+    }
+    private var nextShot: String? { plan.next(taken: taken) }
 
     var body: some View {
         List {
-            Section("الجدار") {
-                LabeledContent("المبنى", value: "\(building.nameAr) (\(building.id))")
-                LabeledContent("الجدار", value: "\(wall.id): \(wall.name)")
-                if let w = wall.widthM, let h = wall.heightM {
-                    LabeledContent("المقاس", value: String(format: "%.1f × %.1f م", w, h))
+            Section {
+                if plan.hasGrid && show3D {
+                    ZStack(alignment: .topTrailing) {
+                        // Fixed here (tap a group still works); drag and zoom live in the full-screen view.
+                        Facade3DView(buildingId: building.id, wall: wall, plan: plan, taken: taken, current: nextShot,
+                                     cameraControl: false) { shot in
+                            segment = shot
+                            showCamera = true
+                        }
+                        .frame(height: 260)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        Button { show3DFull = true } label: {
+                            Image(systemName: "arrow.up.left.and.arrow.down.right").padding(8)
+                                .background(HadaqTheme.panel.opacity(0.85), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(HadaqTheme.goldText)
+                        .padding(8)
+                        .accessibilityLabel("عرض ثلاثي الأبعاد بملء الشاشة")
+                    }
+                    .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 4, trailing: 8))
+                    Text("نموذج مولّد بالذكاء الاصطناعي في موقع تقريبي، للإرشاد فقط وليس مسحاً للمبنى")
+                        .font(.caption2).foregroundStyle(HadaqTheme.muted)
                 }
-            }
-            .hadaqPanel()
-
-            Section("اللقطة") {
-                if shots.count > 1 {
-                    Picker("اللقطة", selection: $segment) {
-                        ForEach(shots, id: \.self) { Text($0).tag($0) }
+                if plan.hasGrid {
+                    WallGrid(rows: wall.rows ?? 4, cols: wall.cols ?? 8, aspect: wallAspect, plan: plan,
+                             taken: taken, current: nextShot) { shot in
+                        segment = shot
+                        showCamera = true
+                    }
+                    .padding(.vertical, 4)
+                    if let next = nextShot {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("التالية: " + plan.titleAr(next, cols: wall.cols ?? 8))
+                                .font(.subheadline.bold()).foregroundStyle(HadaqTheme.goldText)
+                            if let place = placeText(next) {
+                                Text(place).font(.caption).foregroundStyle(HadaqTheme.muted)
+                            }
+                        }
+                    } else {
+                        Label("صُوّرت كل اللقطات", systemImage: "checkmark.seal.fill").foregroundStyle(HadaqTheme.sage)
+                    }
+                } else {
+                    ForEach(plan.shots, id: \.self) { shot in
+                        let done = taken.contains(shot)
+                        Label(shot, systemImage: done ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(done ? HadaqTheme.sage : HadaqTheme.rose)
                     }
                 }
-                ForEach(shots, id: \.self) { shot in
-                    let done = items.contains { $0.segment == shot && $0.queueStatus != .rejected } || (task?.doneShots.contains(shot) ?? false)
-                    Label(shot, systemImage: done ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(done ? .green : .red)
+            } header: {
+                Text("اللقطات بالترتيب")
+            } footer: {
+                if plan.hasGrid {
+                    Text(plan.guided
+                         ? "صوّر اللقطات بالترتيب من الطرف الأيسر. اضغط لقطة مصوّرة لإعادة تصويرها. الخادم ما زال يطلب لقطة كاملة (full) لهذا الجدار، فسيبقى ناقصاً عنده."
+                         : "صوّر اللقطات بالترتيب من الطرف الأيسر. اضغط لقطة مصوّرة لإعادة تصويرها.")
                 }
             }
             .hadaqPanel()
 
             Section {
-                Button { showCamera = true } label: {
-                    Label("التقط صورة", systemImage: "camera.fill")
+                Button {
+                    segment = nextShot ?? plan.shots.last ?? "full"
+                    showCamera = true
+                } label: {
+                    Label(nextShot.map { "التقط " + plan.titleAr($0, cols: wall.cols ?? 8) } ?? "التقط صورة", systemImage: "camera.fill")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
@@ -59,7 +107,7 @@ struct WallView: View {
                     Label(importing ? "جاري الاستيراد..." : "استيراد من الصور", systemImage: "photo.on.rectangle")
                 }
                 .disabled(importing)
-                if let importError { Text(importError).font(.caption).foregroundStyle(.red) }
+                if let importError { Text(importError).font(.caption).foregroundStyle(HadaqTheme.rose) }
             } footer: {
                 Text("صوّر عمودياً على الواجهة، بإضاءة متساوية بلا ظل الظهيرة الحاد، ومع مقياس غير ملصق على الجدار إن أمكن.")
             }
@@ -73,23 +121,78 @@ struct WallView: View {
                 }
                 .hadaqPanel()
             }
+            Section("عن الجدار") {
+                LabeledContent("المبنى", value: building.nameAr)
+                LabeledContent("الجدار", value: wall.displayNameAr)
+                if let w = wall.widthM, let h = wall.heightM {
+                    LabeledContent("المقاس", value: String(format: "%.1f × %.1f م", w, h))
+                }
+                if wall.visitorRoute == true { LabeledContent("مسار الزوار", value: "نعم") }
+                LabeledContent("الرمز", value: "\(building.id) · \(wall.id)")
+            }
+            .hadaqPanel()
         }
         .hadaqList()
-        .navigationTitle(wall.id)
-        .onAppear { segment = firstMissingShot() }
+        .navigationTitle(wall.displayNameAr)
+        .onAppear { segment = nextShot ?? plan.shots.first ?? "full" }
         .fullScreenCover(isPresented: $showCamera) {
-            CaptureView(buildingId: building.id, wallId: wall.id, segment: segment,
-                        surveyId: store.surveyId(buildingId: building.id, wallId: wall.id))
+            CaptureView(buildingId: building.id, wallId: wall.id, wall: wall, plan: plan, taken: taken, segment: segment,
+                        surveyId: store.surveyId(buildingId: building.id, wallId: wall.id), show3D: show3D)
         }
-        .sheet(item: $imported) { shot in CornersView(image: shot.image, meta: shot.meta) }
+        .fullScreenCover(isPresented: $show3DFull) {
+            ZStack(alignment: .top) {
+                Facade3DView(buildingId: building.id, wall: wall, plan: plan, taken: taken, current: nextShot,
+                             resetToken: resetView) { shot in
+                    // close the 3D view, then open the camera on the tapped group
+                    segment = shot
+                    show3DFull = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showCamera = true }
+                }
+                .ignoresSafeArea()
+                VStack(spacing: 8) {
+                    HStack {
+                        Button { show3DFull = false } label: {
+                            Image(systemName: "xmark").font(.headline).padding(10)
+                                .background(HadaqTheme.panel.opacity(0.9), in: Circle())
+                        }
+                        .accessibilityLabel("إغلاق")
+                        Spacer()
+                        Button { resetView += 1 } label: {
+                            Image(systemName: "arrow.counterclockwise").font(.headline).padding(10)
+                                .background(HadaqTheme.panel.opacity(0.9), in: Circle())
+                        }
+                        .accessibilityLabel("إعادة العرض")
+                    }
+                    .foregroundStyle(HadaqTheme.goldText)
+                    Text("اسحب للتدوير، قرّب بإصبعين، اضغط لقطة لتصويرها")
+                        .font(.caption).foregroundStyle(HadaqTheme.text)
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(HadaqTheme.panel.opacity(0.85), in: Capsule())
+                }
+                .padding()
+            }
+            .background(HadaqTheme.background.ignoresSafeArea())
+        }
+        .sheet(item: $imported) { shot in CornersView(image: shot.image, meta: shot.meta, cols: wall.cols) }
         .onChange(of: picked) { _, item in
             guard let item else { return }
             Task { await importPhoto(item) }
         }
     }
 
-    private func firstMissingShot() -> String {
-        shots.first { shot in !items.contains { $0.segment == shot } && !(task?.doneShots.contains(shot) ?? false) } ?? shots[0]
+    /// The 3D guide needs the building's model (only B01) and the zone grid lives on the main facade.
+    private var show3D: Bool { (wall.mainFacade ?? false) && BuildingModel.isBundled(building.id) }
+
+    private var wallAspect: Double {
+        guard let w = wall.widthM, let h = wall.heightM, h > 0 else { return 4.5 }
+        return w / h
+    }
+
+    /// "من 8.2 م إلى 16.4 م من الطرف الأيسر (C1)" for a column range, when the wall's width is known.
+    private func placeText(_ shot: String) -> String? {
+        guard let range = ColumnRange(segment: shot), let width = wall.widthM else { return nil }
+        let m = range.metres(wallWidthM: width, cols: wall.cols ?? 8)
+        return String(format: "%@ · من %.1f م إلى %.1f م من الطرف الأيسر، بكامل الارتفاع", range.segment, m.from, m.to)
     }
 
     /// S1 step 9: keep the EXIF date (and GPS when the photo has it), hide faces, then the corners screen.
@@ -102,7 +205,7 @@ struct WallView: View {
             return
         }
         var meta = CaptureMeta(surveyId: store.surveyId(buildingId: building.id, wallId: wall.id),
-                               buildingId: building.id, wallId: wall.id, segment: segment,
+                               buildingId: building.id, wallId: wall.id, segment: nextShot ?? segment,
                                surveyor: user, device: DeviceInfo.description, source: "import")
         let info = ImageImport.metadata(of: data)
         if let date = info.capturedAt { meta.capturedAt = date }
@@ -125,4 +228,6 @@ struct Shot: Identifiable {
     let id = UUID()
     let image: UIImage
     let meta: CaptureMeta
+    /// Where the corner handles start (normalised TL, TR, BR, BL); nil = the default inset rectangle.
+    var start: [CGPoint]? = nil
 }

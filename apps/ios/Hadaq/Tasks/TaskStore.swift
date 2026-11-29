@@ -43,6 +43,13 @@ final class TaskStore: ObservableObject {
         currentSurvey?.tasks.first { $0.buildingId == buildingId && $0.wallId == wallId }
     }
 
+    /// The photos a wall needs, in order: the survey's column ranges, or the app's two-column groups when the
+    /// survey asks for one "full" photo (see WallShotPlan).
+    func shotPlan(buildingId: String, wallId: String) -> WallShotPlan {
+        WallShotPlan.make(required: task(buildingId: buildingId, wallId: wallId)?.requiredShots ?? ["full"],
+                          cols: registry?.wall(buildingId, wallId)?.cols)
+    }
+
     /// Buildings with the walls to photograph: the survey's tasks, or every wall in the registry when there is no survey.
     var buildingsToSurvey: [BuildingEntry] {
         guard let registry else { return [] }

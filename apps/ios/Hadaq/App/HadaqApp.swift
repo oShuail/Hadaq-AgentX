@@ -40,6 +40,8 @@ struct RootView: View {
             NavigationStack { QueueView() }
                 .tabItem { Label("الصور", systemImage: "photo.stack") }
                 .badge(uploader.pendingCount)
+            NavigationStack { AgentView() }
+                .tabItem { Label("المساعد", systemImage: "bubble.left.and.text.bubble.right") }
             NavigationStack { SettingsView() }
                 .tabItem { Label("الإعدادات", systemImage: "gear") }
         }
@@ -59,11 +61,39 @@ enum HadaqTheme {
     static let muted = Color(red: 227/255, green: 210/255, blue: 184/255)
     static let rose = Color(red: 192/255, green: 122/255, blue: 122/255)
     static let sage = Color(red: 107/255, green: 158/255, blue: 120/255)
+    /// Warnings that should stand out without alarming (the web's --copper-hi).
+    static let warn = Color(red: 220/255, green: 166/255, blue: 115/255)
+    /// Empty progress segments and quiet dividers (the web's --t-line).
+    static let faint = Color(red: 74/255, green: 48/255, blue: 32/255)
+    /// Secondary text on panels (the web's --muted).
+    static let soft = Color(red: 184/255, green: 165/255, blue: 143/255)
+}
+
+/// A small outlined label, e.g. "بدون اتصال" in the header.
+struct HadaqChip: View {
+    let text: String
+    var systemImage: String?
+    var color: Color = HadaqTheme.goldText
+
+    var body: some View {
+        Label {
+            Text(text)
+        } icon: {
+            if let systemImage { Image(systemName: systemImage) }
+        }
+        .font(.caption2)
+        .foregroundStyle(color)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .overlay(Capsule().stroke(HadaqTheme.line))
+    }
 }
 
 struct HadaqHeader: View {
     let title: String
     let subtitle: String
+    /// Status chips on the far side (offline, demo data).
+    var chips: [HadaqChip] = []
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -76,6 +106,9 @@ struct HadaqHeader: View {
                 Text(subtitle).font(.caption2).foregroundStyle(HadaqTheme.muted)
             }
             Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 4) {
+                ForEach(chips.indices, id: \.self) { chips[$0] }
+            }
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)

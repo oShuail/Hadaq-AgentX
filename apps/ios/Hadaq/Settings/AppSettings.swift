@@ -14,6 +14,25 @@ enum AppSettings {
 
     static var api: HadaqAPI { HadaqAPI(serverURL: serverURL, user: user) }
 
+    /// The agents service. Empty = the agent the website uses: the hosted demo backend on Railway (the API with
+    /// /agents/chat on one port, infra/render/; Vercel's VITE_AGENTS_URL, HANDOVER "Railway"). On site, set the
+    /// laptop: http://<ip>:8100.
+    static let agentsURLKey = "agentsURL"
+    static let hostedAgentsURL = "https://hadaq-api-production.up.railway.app"
+    static var agentsURL: String {
+        let saved = UserDefaults.standard.string(forKey: agentsURLKey)?.trimmingCharacters(in: .whitespaces) ?? ""
+        return saved.isEmpty ? hostedAgentsURL : saved
+    }
+
+    /// Where an evidence id opens: the hosted backend serves the API too; a local agents service (port 8100) does
+    /// not, so its evidence comes from the laptop's Spring.
+    static var evidenceAPI: HadaqAPI {
+        let agents = agentsURL
+        if URLComponents(string: agents)?.port == 8100 { return api }
+        return HadaqAPI(serverURL: agents, user: user)
+    }
+    static var agents: AgentAPI { AgentAPI(agentsURL: agentsURL) }
+
     static let roles: [(id: String, nameAr: String)] = [
         ("surveyor", "المساح الميداني"),
         ("conservator", "مهندس الترميم"),

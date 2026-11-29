@@ -73,7 +73,7 @@ struct SettingsView: View {
             .hadaqPanel()
         }
         .hadaqList()
-        .safeAreaInset(edge: .top, spacing: 0) { HadaqHeader(title: "الإعدادات", subtitle: "CONNECTION · SURVEYOR") }
+        .safeAreaInset(edge: .top, spacing: 0) { HadaqHeader(title: "الإعدادات", subtitle: "الاتصال واسم الماسح") }
         .navigationTitle("الإعدادات")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar) // the Hadaq header is the only title

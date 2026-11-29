@@ -28,7 +28,7 @@ struct QueueView: View {
             }
         }
         .hadaqList()
-        .safeAreaInset(edge: .top, spacing: 0) { HadaqHeader(title: "الصور", subtitle: "CAPTURE QUEUE · OFFLINE READY") }
+        .safeAreaInset(edge: .top, spacing: 0) { HadaqHeader(title: "الصور", subtitle: "محفوظة على الهاتف · تُرفع عند الاتصال") }
         .navigationTitle("الصور")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar) // the Hadaq header is the only title
@@ -48,7 +48,7 @@ struct QueueRow: View {
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(HadaqTheme.line))
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.placeNameAr).bold().foregroundStyle(HadaqTheme.text).lineLimit(1)
-                Text(item.shotNameAr).font(.caption).foregroundStyle(HadaqTheme.soft)
+                Text(item.shotNameAr).font(.caption).foregroundStyle(HadaqTheme.soft).lineLimit(1)
                 Text(item.queueStatus.labelAr).font(.caption.bold()).foregroundStyle(color)
                 if let error = item.lastError {
                     // A refusal or a failed analysis needs the surveyor; a network wait does not.
@@ -56,13 +56,16 @@ struct QueueRow: View {
                         .foregroundStyle(item.queueStatus == .failed || item.queueStatus == .rejected ? HadaqTheme.rose : HadaqTheme.soft)
                 }
             }
-            Spacer()
+            Spacer(minLength: 8)
             if item.urgent {
-                Text("عاجل").font(.caption.bold()).padding(6)
+                Text("عاجل").font(.caption2.bold()).padding(.horizontal, 8).padding(.vertical, 4)
                     .background(HadaqTheme.rose).foregroundStyle(HadaqTheme.background).clipShape(Capsule())
             }
             if item.queueStatus == .analyzed {
-                Text("\(item.findingsCount) تلف").font(.caption)
+                Text("\(item.findingsCount) تلف").font(.caption2.bold())
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .foregroundStyle(HadaqTheme.sage)
+                    .background(HadaqTheme.sage.opacity(0.15), in: Capsule())
             }
             if item.queueStatus == .uploading || item.queueStatus.needsPolling {
                 ProgressView()

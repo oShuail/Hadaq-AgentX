@@ -23,7 +23,11 @@ struct TaskListView: View {
                 progressCard
                 ForEach(store.buildingsToSurvey) { entry in
                     BuildingCard(entry: entry, store: store, taken: { taken(entry.building.id, $0.id) },
-                                 progress: { progress(entry.building.id, $0.id) })
+                                 progress: { progress(entry.building.id, $0.id) },
+                                 photo: { wall, shot in newestPhoto(entry.building.id, wall.id, shot) },
+                                 shoot: { wall, shot in
+                                     continueTarget = ContinueTarget(building: entry.building, wall: wall, shot: shot)
+                                 })
                 }
                 leaveSiteLine
             }
@@ -91,6 +95,14 @@ struct TaskListView: View {
         return nil
     }
 
+    /// How many walls still miss at least one shot.
+    private var wallsWithPendingShots: Int {
+        allWalls.filter { pair in
+            store.shotPlan(buildingId: pair.building.id, wallId: pair.wall.id)
+                .next(taken: taken(pair.building.id, pair.wall.id)) != nil
+        }.count
+    }
+
     private var progressCard: some View {
         let t = totals
         return VStack(alignment: .leading, spacing: 10) {
@@ -100,10 +112,13 @@ struct TaskListView: View {
                 Text("\(t.done) من \(t.all) لقطات").font(.subheadline.bold()).foregroundStyle(HadaqTheme.goldText)
             }
             if let title = store.currentSurvey?.title {
-                Text(title).font(.caption2).foregroundStyle(HadaqTheme.soft)
+                // the server writes this name, so it is shown as it comes (often English) and labelled
+                Text("المسح: \(title)").font(.caption2).foregroundStyle(HadaqTheme.soft).lineLimit(1)
             }
             SegmentBar(done: t.done, all: t.all)
-            if let next {
+            if next == nil, t.all > 0 {
+                Label("كل اللقطات مصوّرة", systemImage: "checkmark.seal.fill").foregroundStyle(HadaqTheme.sage)
+            } else if let next, wallsWithPendingShots > 1 {
                 let plan = store.shotPlan(buildingId: next.building.id, wallId: next.wall.id)
                 Button { continueTarget = next } label: {
                     HStack(spacing: 10) {
@@ -121,8 +136,6 @@ struct TaskListView: View {
                     .background(HadaqTheme.gold, in: RoundedRectangle(cornerRadius: 10))
                 }
                 .buttonStyle(.plain)
-            } else if t.all > 0 {
-                Label("كل اللقطات مصوّرة", systemImage: "checkmark.seal.fill").foregroundStyle(HadaqTheme.sage)
             }
         }
         .padding(14)
@@ -152,6 +165,12 @@ struct TaskListView: View {
             .union(store.task(buildingId: buildingId, wallId: wallId)?.doneShots ?? [])
     }
 
+    /// The newest photo on the phone for one shot, for the row's thumbnail (a refused one still shows: it is
+    /// what the camera saw, and the row stays open for a retake).
+    private func newestPhoto(_ buildingId: String, _ wallId: String, _ shot: String) -> QueuedCapture? {
+        local(buildingId, wallId).filter { $0.segment == shot }.max { $0.createdAt < $1.createdAt }
+    }
+
     private func progress(_ buildingId: String, _ wallId: String) -> WallProgress {
         let task = store.task(buildingId: buildingId, wallId: wallId)
         return WallProgress.of(required: store.shotPlan(buildingId: buildingId, wallId: wallId).shots,
@@ -166,10 +185,22 @@ struct BuildingCard: View {
     let store: TaskStore
     let taken: (Wall) -> Set<String>
     let progress: (Wall) -> WallProgress
+    /// The newest photo on the phone for one shot of one wall, for its thumbnail.
+    let photo: (Wall, String) -> QueuedCapture?
+    /// Open the camera on this shot of this wall.
+    let shoot: (Wall, String) -> Void
 
     private var facadeWall: Wall? {
         guard BuildingModel.isBundled(entry.building.id) else { return nil }
         return entry.walls.first { $0.mainFacade == true }
+    }
+
+    /// "C1-C2 · من 0.0 م إلى 8.2 م"; just the code when the wall has no measured width.
+    private func shotDetail(_ shot: String, wall: Wall) -> String {
+        guard let range = ColumnRange(segment: shot) else { return shot }
+        guard let width = wall.widthM else { return range.segment }
+        let m = range.metres(wallWidthM: width, cols: wall.cols ?? 8)
+        return String(format: "%@ · من %.1f م إلى %.1f م", range.segment, m.from, m.to)
     }
 
     var body: some View {
@@ -177,27 +208,58 @@ struct BuildingCard: View {
             if let wall = facadeWall {
                 let plan = store.shotPlan(buildingId: entry.building.id, wallId: wall.id)
                 NavigationLink { WallView(building: entry.building, wall: wall) } label: {
-                    FacadeSnapshot(buildingId: entry.building.id, wall: wall, plan: plan,
-                                   taken: taken(wall), current: plan.next(taken: taken(wall)))
-                        .frame(height: 150)
-                        .frame(maxWidth: .infinity)
+                    ZStack(alignment: .bottomLeading) {
+                        FacadeSnapshot(buildingId: entry.building.id, wall: wall, plan: plan,
+                                       taken: taken(wall), current: plan.next(taken: taken(wall)))
+                            .frame(height: 164)
+                            .frame(maxWidth: .infinity)
+                        // the picture melts into the panel, so there is no hard line across the card
+                        LinearGradient(colors: [.clear, HadaqTheme.panel.opacity(0.75), HadaqTheme.panel],
+                                       startPoint: .top, endPoint: .bottom)
+                            .frame(height: 86)
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                            .allowsHitTesting(false)
+                        Text(entry.building.nameAr)
+                            .font(.title3.bold()).foregroundStyle(HadaqTheme.text)
+                            .padding(.horizontal, 14).padding(.bottom, 8)
+                    }
+                    .frame(height: 164)
+                    .clipped()
                 }
                 .buttonStyle(.plain)
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text(entry.building.nameAr).font(.title3.bold()).foregroundStyle(HadaqTheme.text)
-                    .padding(.bottom, 4)
-                ForEach(entry.walls) { wall in
-                    Divider().overlay(HadaqTheme.faint)
+                if facadeWall == nil {
+                    Text(entry.building.nameAr).font(.title3.bold()).foregroundStyle(HadaqTheme.text)
+                        .padding(.bottom, 4)
+                }
+                ForEach(Array(entry.walls.enumerated()), id: \.element.id) { index, wall in
+                    if index > 0 || facadeWall == nil { Divider().overlay(HadaqTheme.faint) }
+                    let plan = store.shotPlan(buildingId: entry.building.id, wallId: wall.id)
                     NavigationLink { WallView(building: entry.building, wall: wall) } label: {
-                        WallRow(building: entry.building, wall: wall,
-                                plan: store.shotPlan(buildingId: entry.building.id, wallId: wall.id),
+                        WallRow(building: entry.building, wall: wall, plan: plan,
                                 taken: taken(wall), progress: progress(wall))
                     }
                     .buttonStyle(.plain)
+                    if plan.hasGrid {
+                        VStack(spacing: 6) {
+                            ForEach(plan.shots, id: \.self) { shot in
+                                ShotRow(number: plan.position(of: shot) ?? 1,
+                                        title: WallShotPlan.placeAr(shot, cols: wall.cols ?? 8) ?? shot,
+                                        detail: shotDetail(shot, wall: wall),
+                                        done: taken(wall).contains(shot),
+                                        isNext: plan.next(taken: taken(wall)) == shot,
+                                        allowed: plan.isAllowed(shot, taken: taken(wall)),
+                                        photo: photo(wall, shot)) { shoot(wall, shot) }
+                            }
+                        }
+                        .padding(.bottom, 10)
+                    }
                 }
             }
-            .padding(14)
+            .padding(.horizontal, 14)
+            .padding(.top, facadeWall == nil ? 14 : 2)
+            .padding(.bottom, 6)
         }
         .background(HadaqTheme.panel)
         .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -224,7 +286,8 @@ struct WallRow: View {
                     .environment(\.layoutDirection, .leftToRight)
             }
             Spacer(minLength: 8)
-            Text(status.text).font(.caption.bold()).foregroundStyle(status.color)
+            Text(status.text).font(.caption2.bold()).foregroundStyle(status.color)
+                .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 8).padding(.vertical, 4)
                 .background(status.color.opacity(0.15), in: Capsule())
             Image(systemName: "chevron.left").font(.caption).foregroundStyle(HadaqTheme.soft)
@@ -246,9 +309,69 @@ struct WallRow: View {
         switch progress {
         case .notStarted: return ("لم يبدأ", HadaqTheme.soft)
         case .partial: return ("\(done) من \(plan.shots.count)", HadaqTheme.goldText)
-        case .captured: return ("مصوّر · بانتظار الرفع", HadaqTheme.goldText)
-        case .synced: return ("تمت المزامنة", HadaqTheme.sage)
+        case .captured: return ("بانتظار الرفع", HadaqTheme.goldText)
+        case .synced: return ("مكتمل", HadaqTheme.sage)
         }
+    }
+}
+
+/// One shot of a wall on the main page: its number, where it is on the wall, and its photo once taken.
+/// Done and the next one can be opened; the ones after it wait, so the order holds (WallShotPlan.isAllowed).
+struct ShotRow: View {
+    let number: Int
+    let title: String
+    let detail: String
+    let done: Bool
+    let isNext: Bool
+    let allowed: Bool
+    let photo: QueuedCapture?
+    let shoot: () -> Void
+
+    var body: some View {
+        Button(action: shoot) {
+            HStack(spacing: 10) {
+                ZStack {
+                    if let photo {
+                        Thumbnail(url: photo.imageURL)
+                    } else {
+                        Text("\(number)").font(.caption.bold()).foregroundStyle(isNext ? HadaqTheme.background : HadaqTheme.soft)
+                    }
+                }
+                .frame(width: 44, height: 44)
+                .background(isNext && photo == nil ? HadaqTheme.gold : HadaqTheme.background)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(border, style: StrokeStyle(lineWidth: isNext ? 1.5 : 1, dash: isNext && photo == nil ? [4, 3] : [])))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.subheadline.bold()).foregroundStyle(HadaqTheme.text)
+                    Text(detail).font(.caption2).foregroundStyle(HadaqTheme.soft)
+                        .environment(\.layoutDirection, .leftToRight)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+                Spacer(minLength: 6)
+                if done {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(HadaqTheme.sage)
+                } else if isNext {
+                    Image(systemName: "camera.fill").foregroundStyle(HadaqTheme.gold)
+                } else {
+                    Image(systemName: "lock").font(.caption).foregroundStyle(HadaqTheme.soft.opacity(0.6))
+                }
+            }
+            .padding(8)
+            .background(isNext ? HadaqTheme.gold.opacity(0.10) : Color.clear, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(isNext ? HadaqTheme.gold : HadaqTheme.faint, lineWidth: isNext ? 1.5 : 1))
+            .opacity(allowed ? 1 : 0.5)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!allowed)
+        .accessibilityLabel("اللقطة \(number)، \(title)")
+        .accessibilityValue(done ? "مصوّرة" : (isNext ? "التالية" : "تنتظر دورها"))
+    }
+
+    private var border: Color {
+        if done { return HadaqTheme.sage }
+        return isNext ? HadaqTheme.gold : HadaqTheme.faint
     }
 }
 

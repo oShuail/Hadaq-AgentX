@@ -35,6 +35,8 @@ struct CaptureView: View {
     @StateObject private var level = LevelMonitor()
     @StateObject private var location = LocationMonitor()
     @State private var scaleRef = false
+    /// The surveyor knows the wall after a shot or two: the guide folds to one line and stays folded.
+    @AppStorage("cameraGuideCollapsed") private var guideCollapsed = false
     @State private var shot: Shot?
     @State private var processing = false
     @State private var error: String?
@@ -55,7 +57,10 @@ struct CaptureView: View {
                 }.padding()
             } else {
                 CameraPreview(session: camera.session).ignoresSafeArea()
-                if let range = currentRange { FrameGuide(aspect: groupAspect(range), label: "ضع اللقطة \(plan.position(of: segment) ?? 1) كاملة داخل الإطار") }
+                if let range = currentRange {
+                    FrameGuide(aspect: groupAspect(range),
+                               label: guideCollapsed ? "ضع اللقطة \(plan.position(of: segment) ?? 1) كاملة داخل الإطار" : nil)
+                }
             }
 
             VStack {
@@ -67,9 +72,6 @@ struct CaptureView: View {
                     Spacer()
                     Text(wall.displayNameAr).font(.caption.bold()).padding(8)
                         .background(HadaqTheme.panel.opacity(0.92)).clipShape(Capsule())
-                    if savedCount > 0 {
-                        Text("حُفظت \(savedCount)").font(.caption.bold()).padding(8).background(HadaqTheme.sage).clipShape(Capsule())
-                    }
                 }
                 .foregroundStyle(.white)
                 .padding()
@@ -90,30 +92,27 @@ struct CaptureView: View {
 
                 if let error { Text(error).font(.caption).padding(8).background(.red.opacity(0.85)).foregroundStyle(.white).clipShape(Capsule()) }
 
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                    chip(level.available ? (level.ok ? "مستوي \(Int(level.tiltDeg.rounded()))°" : "مائل \(Int(level.tiltDeg.rounded()))°")
-                                         : "جاري قراءة الميل", ok: level.ok)
-                    chip(level.steady ? "ثابت" : "يتحرك", ok: level.steady)
-                    chip(lightLabel, ok: camera.exposure == "ok")
-                    Toggle(isOn: $scaleRef) { Text("مقياس").font(.caption.bold()) }
-                        .toggleStyle(.button)
-                        .tint(scaleRef ? HadaqTheme.sage : HadaqTheme.gold)
-                }
-                .foregroundStyle(.white)
-                .padding(10)
-                .frame(maxWidth: 360)
-                .background(HadaqTheme.panel.opacity(0.92), in: RoundedRectangle(cornerRadius: 14))
+                qualityRow
 
-                Button(action: shoot) {
-                    ZStack {
-                        Circle().stroke(HadaqTheme.goldText, lineWidth: 4).frame(width: 80, height: 80)
-                        Circle().fill(level.ok ? Color.white : HadaqTheme.gold).frame(width: 66, height: 66)
-                        if processing || camera.busy { ProgressView().tint(.black) }
+                VStack(spacing: 8) {
+                    Button(action: shoot) {
+                        ZStack {
+                            Circle().stroke(HadaqTheme.goldText, lineWidth: 4).frame(width: 80, height: 80)
+                            Circle().fill(level.ok ? Color.white : HadaqTheme.gold).frame(width: 66, height: 66)
+                            if processing || camera.busy { ProgressView().tint(.black) }
+                        }
+                    }
+                    .disabled(processing || camera.busy || camera.authorized != true)
+                    .accessibilityLabel(plan.hasGrid ? "التقاط " + plan.titleAr(segment, cols: wall.cols ?? 8) : "التقاط الصورة")
+                    // Where you are in the wall, where your thumb already is: no need to read the banner again.
+                    if plan.hasGrid, let position = plan.position(of: segment) {
+                        Text("\(position) / \(plan.shots.count)")
+                            .font(.caption.bold()).foregroundStyle(HadaqTheme.goldText)
+                            .environment(\.layoutDirection, .leftToRight)
+                            .accessibilityHidden(true) // the shutter already says which shot this is
                     }
                 }
-                .disabled(processing || camera.busy || camera.authorized != true)
-                .accessibilityLabel("التقاط الصورة")
-                .padding(.vertical, 24)
+                .padding(.vertical, 20)
             }
         }
         .onAppear {
@@ -168,24 +167,30 @@ struct CaptureView: View {
     /// Which group to shoot: the wall grid with it highlighted, its number and where it is on the wall.
     private var groupBanner: some View {
         VStack(spacing: 6) {
-            if show3D {
-                Facade3DView(buildingId: buildingId, wall: wall, plan: plan, taken: taken, current: segment,
-                             interactive: false, focusCurrent: true)
-                    .frame(maxWidth: 320)
-                    .frame(height: 150)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-            } else {
-                WallGrid(rows: wall.rows ?? 4, cols: wall.cols ?? 8,
-                         aspect: (wall.widthM ?? 4.5) / (wall.heightM ?? 1),
-                         plan: plan, taken: taken, current: segment, compact: true)
-                    .frame(maxWidth: 300)
+            if !guideCollapsed {
+                if show3D {
+                    Facade3DView(buildingId: buildingId, wall: wall, plan: plan, taken: taken, current: segment,
+                                 interactive: false, focusCurrent: true)
+                        .frame(maxWidth: 320)
+                        .frame(height: 150)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                } else {
+                    WallGrid(rows: wall.rows ?? 4, cols: wall.cols ?? 8,
+                             aspect: (wall.widthM ?? 4.5) / (wall.heightM ?? 1),
+                             plan: plan, taken: taken, current: segment, compact: true)
+                        .frame(maxWidth: 300)
+                }
             }
-            if plan.next(taken: taken) == nil && taken.contains(segment) {
-                Text("صُوّرت كل اللقطات · يمكنك إعادة هذه اللقطة").font(.caption.bold())
-            } else {
-                Text(plan.titleAr(segment, cols: wall.cols ?? 8)).font(.caption.bold())
+            HStack(spacing: 6) {
+                if plan.next(taken: taken) == nil && taken.contains(segment) {
+                    Text("صُوّرت كل اللقطات · يمكنك إعادة هذه اللقطة").font(.caption.bold())
+                } else {
+                    Text(plan.titleAr(segment, cols: wall.cols ?? 8)).font(.caption.bold())
+                }
+                Image(systemName: guideCollapsed ? "chevron.down" : "chevron.up")
+                    .font(.caption2).foregroundStyle(HadaqTheme.goldText)
             }
-            if let range = currentRange, let w = wall.widthM {
+            if !guideCollapsed, let range = currentRange, let w = wall.widthM {
                 let m = range.metres(wallWidthM: w, cols: wall.cols ?? 8)
                 Text(String(format: "%@ · من %.1f م إلى %.1f م من الطرف الأيسر", range.segment, m.from, m.to)).font(.caption2)
             }
@@ -194,6 +199,12 @@ struct CaptureView: View {
         .padding(10)
         .background(HadaqTheme.panel.opacity(0.92), in: RoundedRectangle(cornerRadius: 12))
         .padding(.horizontal)
+        // Tap to fold the guide away once you know the wall, and to bring it back.
+        .contentShape(Rectangle())
+        .onTapGesture { withAnimation(.easeInOut(duration: 0.2)) { guideCollapsed.toggle() } }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(guideCollapsed ? "إظهار دليل اللقطة" : "إخفاء دليل اللقطة")
     }
 
     private var lightLabel: String {
@@ -204,10 +215,50 @@ struct CaptureView: View {
         }
     }
 
+    /// Only what is wrong right now. A check that passes says nothing, so the preview stays clear while aiming;
+    /// all three passing is one quiet "جاهز". Warnings still never block the shot and `quality.warnings`
+    /// (QualityRules, in English) is unchanged: this is only what the surveyor sees.
+    private var qualityRow: some View {
+        HStack(spacing: 8) {
+            Button { scaleRef.toggle() } label: {
+                Label("مقياس", systemImage: scaleRef ? "ruler.fill" : "ruler")
+                    .font(.caption.bold()).padding(8)
+                    .foregroundStyle(scaleRef ? Color.white : HadaqTheme.goldText)
+                    .background(scaleRef ? HadaqTheme.sage : HadaqTheme.background.opacity(0.85))
+                    .overlay(Capsule().stroke(scaleRef ? Color.clear : HadaqTheme.goldText, lineWidth: 1.5))
+                    .clipShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("مقياس في الصورة")
+            .accessibilityValue(scaleRef ? "مفعّل" : "غير مفعّل")
+            Spacer(minLength: 0)
+            if liveWarnings.isEmpty {
+                chip("جاهز", ok: true)
+            } else {
+                ForEach(liveWarnings, id: \.self) { chip($0, ok: false) }
+            }
+        }
+        .frame(maxWidth: 360)
+        .padding(.horizontal, 12)
+    }
+
+    /// The failing checks, in the order they matter while aiming: tilt, movement, light.
+    private var liveWarnings: [String] {
+        var out: [String] = []
+        if !level.available {
+            out.append("جاري قراءة الميل")
+        } else {
+            if !level.ok { out.append("مائل \(Int(level.tiltDeg.rounded()))°") }
+            if !level.steady { out.append("يتحرك") }
+        }
+        if camera.exposure != "ok" { out.append(lightLabel) }
+        return out
+    }
+
     /// ✓ on sage when the check passes, ⚠ in copper when not: icon and colour both, readable in sun.
     private func chip(_ title: String, ok: Bool) -> some View {
         Label(title, systemImage: ok ? "checkmark" : "exclamationmark.triangle.fill")
-            .font(.caption.bold()).padding(8).frame(maxWidth: .infinity)
+            .font(.caption.bold()).padding(8)
             .foregroundStyle(ok ? Color.white : HadaqTheme.warn)
             .background(ok ? HadaqTheme.sage : HadaqTheme.background.opacity(0.85))
             .overlay(Capsule().stroke(ok ? Color.clear : HadaqTheme.warn, lineWidth: 1.5))
@@ -254,7 +305,8 @@ struct CaptureView: View {
 /// fills the screen (aspect fill), so the frame is a guide, not an exact crop.
 struct FrameGuide: View {
     let aspect: Double
-    let label: String
+    /// nil while the group banner is open: it already says which shot this is, and the two overlapped.
+    let label: String?
 
     var body: some View {
         GeometryReader { geo in
@@ -263,9 +315,11 @@ struct FrameGuide: View {
             let w = min(maxW, maxH * CGFloat(aspect))
             let h = w / CGFloat(max(aspect, 0.1))
             VStack(spacing: 6) {
-                Text(label).font(.caption.bold()).padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(HadaqTheme.panel.opacity(0.85), in: Capsule())
-                    .foregroundStyle(HadaqTheme.goldText)
+                if let label {
+                    Text(label).font(.caption.bold()).padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(HadaqTheme.panel.opacity(0.85), in: Capsule())
+                        .foregroundStyle(HadaqTheme.goldText)
+                }
                 RoundedRectangle(cornerRadius: 6)
                     .stroke(HadaqTheme.goldText, style: StrokeStyle(lineWidth: 2, dash: [10, 6]))
                     .frame(width: w, height: h)

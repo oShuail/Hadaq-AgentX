@@ -45,6 +45,11 @@ The simulator has no camera: there you can test Import from Photos, corners, the
 ## How it behaves
 
 - **Quality never blocks a shot.** Tilt over 5°, movement, bad light and no scale reference go into `quality.warnings`.
+  The camera names only what is wrong right now ("مائل 8°", "يتحرك", "الإضاءة: معتمة"); when all three pass it is one quiet
+  "جاهز", so the preview stays clear while aiming. The مقياس toggle is an input, not a status, and is always there.
+  `quality.warnings` keeps the full English list either way. Under the shutter is "2 / 4", the shot you are on.
+  **Tap the group guide to fold it** to its one-line title (and tap again to open it); the choice is remembered
+  between shots and sessions. While it is open the dashed frame drops its own label, which the guide repeats.
 - **Privacy:** every photo is drawn upright, Vision finds faces, they are pixelated, and only that version is written
   to disk and uploaded. `faces_hidden` is the count after a real check, so Spring does not hide faces a second time.
   If Vision cannot run, it is sent as `null` (the corners screen says so in orange) and Spring checks the photo itself.
@@ -98,7 +103,7 @@ S1:
    the قصر سلوى card shows the 3D still and the row "الواجهة الغربية الرئيسية" (B01 · W01 small) with "لم يبدأ".
    "تابِع" opens the camera on shot 1. After saving, the camera says "اللقطة 2 من 4 · وسط يسار الجدار" and the
    wall screen's grid shows C1-C2 with a ✓ (dim groups cannot be tapped).
-2. Hold the phone upright: the level chip turns green (within 5°); tilt it and it turns orange.
+2. Hold the phone upright: within 5° the chips show only "جاهز"; tilt it and "مائل n°" appears in copper.
 3. Photograph someone's face (or a face on a screen): on the corners screen the face is pixelated and the line
    "أُخفي 1 وجه" shows.
 4. Drag the four corners onto the group's corners (the screen names the group), "حفظ".
@@ -119,7 +124,7 @@ S2 (with Spring running, `AI_MODE=mock` is fine):
 5. Settings > Reset clears the phone for the next run.
 
 Blur score calibration (no cut-off exists yet; `quality.blur_score` is only recorded):
-1. One wall, same light and distance: 5 sharp shots (steady chip green), then 5 blurry ones (move the phone during the
+1. One wall, same light and distance: 5 sharp shots (no "يتحرك" warning), then 5 blurry ones (move the phone during the
    shutter). Sharp first, so the order tells them apart.
 2. Files app > On My iPhone > حدق > `captures`: AirDrop the `.json` files to the Mac, then in that folder:
    `for f in *.json; do jq -r '[.captured_at, .quality.blur_score, .device] | @tsv' "$f"; done | sort`

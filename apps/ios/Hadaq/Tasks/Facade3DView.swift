@@ -234,10 +234,10 @@ final class FacadeScene {
     }
 
     /// The whole facade (segment nil) or one group, seen from in front and slightly above.
-    func frame(segment: String?, animated: Bool) {
+    func frame(segment: String?, animated: Bool, pad: Double = 6, elevation: Double = 0.18) {
         let colW = width / Double(cols)
         var centerZ = 0.0
-        var span = width + 6
+        var span = width + pad
         if let segment, let range = ColumnRange(segment: segment) {
             centerZ = width / 2 - (Double(range.first - 1) + Double(range.count) / 2) * colW
             span = Double(range.count) * colW + 5
@@ -245,7 +245,7 @@ final class FacadeScene {
         // Fit the span across a ~4:3 view with a 40 degree vertical field of view (about 52 degrees across).
         let distance = max(span / 2 / tan(26 * Double.pi / 180), height * 1.6)
         let target = SCNVector3(0, height * 0.55, centerZ)
-        let position = SCNVector3(distance, height * 0.55 + distance * 0.18, centerZ - distance * 0.12)
+        let position = SCNVector3(distance, height * 0.55 + distance * elevation, centerZ - distance * 0.12)
         SCNTransaction.begin()
         SCNTransaction.animationDuration = animated ? 0.6 : 0
         cameraNode.position = position
@@ -293,12 +293,12 @@ struct FacadeSnapshot: View {
         let facade = FacadeScene(wall: wall)
         facade.attach(model: model)
         facade.update(plan: plan, taken: taken, current: current)
-        facade.frame(segment: nil, animated: false)
+        facade.frame(segment: nil, animated: false, pad: 1.5, elevation: 0.10)
         facade.scene.background.contents = UIColor(HadaqTheme.background)
         let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
         renderer.scene = facade.scene
         renderer.pointOfView = facade.cameraNode
-        let image = renderer.snapshot(atTime: 0, with: CGSize(width: 800, height: 400), antialiasingMode: .multisampling4X)
+        let image = renderer.snapshot(atTime: 0, with: CGSize(width: 1040, height: 400), antialiasingMode: .multisampling4X)
         cache[key] = image
         return image
     }

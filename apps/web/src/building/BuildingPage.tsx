@@ -8,7 +8,7 @@ import AgentChat from "../chat/AgentChat";
 import CameraFeed, { type PhotoPrivacy } from "../panel/CameraFeed";
 import EventFeed from "../panel/EventFeed";
 import { LangSwitch, useT } from "../i18n";
-import { RISK_NAMES, WALL_NAMES_AR, sensorLabel } from "../names";
+import { RISK_NAMES, WALL_NAMES_AR } from "../names";
 import SensorList from "../panel/SensorList";
 import type { LiveState } from "../state/useLive";
 import { ATTENTION_COLORS, type AttentionItem } from "../twin/WallZones";
@@ -20,6 +20,7 @@ import DamageMap from "./DamageMap";
 import InspectionLinks from "../inspection/InspectionLinks";
 import ModelViewer from "./ModelViewer";
 import WatchBoard from "./WatchBoard";
+import ZoneCard, { zonePlace } from "../panel/ZoneCard";
 
 interface Props {
   twin: TwinDef;
@@ -49,6 +50,7 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
   const zoneRisk = zone ? live.risk.find((r) => r.zone_id === zone) : undefined;
   const zoneMoisture = zone && live.simulation ? peakMoisture(live.simulation, zone) : undefined;
   const zoneSensors = zone ? sensors.filter((s) => s.zone_id === zone) : [];
+  const hasReadings = sensors.some((s) => live.readings[s.id] !== undefined);
   const flagged = new Map(attention.map((a) => [a.zoneId, a]));
   const damageItems = reg ? live.damageReport?.report.items ?? [] : [];
   const zoneDamage = zone ? damageItems.filter((d) => d.zone_id === zone) : [];
@@ -104,7 +106,6 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
               </p>
             </div>
           )}
-          <p className="bpage-note">{t(twin.note, twin.noteAr ?? twin.note)}</p>
         </section>
 
         <aside className="bpage-side">
@@ -114,12 +115,15 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
               <span className="badge" style={{ borderColor: RISK_COLORS[worst], color: RISK_COLORS[worst] }}>
                 {t("Risk:", "الخطورة:")} {riskName(worst)}
               </span>
-            ) : (
-              <span className="badge muted">{reg ? t("No risk yet", "لا تقييم خطورة بعد") : t("Not monitored yet", "غير مراقب بعد")}</span>
-            )}
+            ) : null}
           </div>
 
+          {!reg && (
+            <p className="bpage-only">{t("A real 3D scan. Sensors and inspections come later.", "مسح ثلاثي الأبعاد حقيقي. الحساسات والفحوصات تجي لاحقاً.")}</p>
+          )}
+
           {/* Wall condition */}
+          {reg && (
           <section className="bsec">
             <div className="bsec-head">
               <h3>{t("Wall condition", "حالة الجدار")}</h3>
@@ -137,9 +141,7 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
                   <div className="facade-title">
                     <strong>{w.id}</strong>{" "}
                     <span className="muted small">
-                      {ar
-                        ? `${WALL_NAMES_AR[w.id] ?? w.name} · باتجاه ${Math.round(w.azimuth_deg)}° · ارتفاع ${w.height_m} م`
-                        : `${w.name} · faces ${Math.round(w.azimuth_deg)}° · ${w.height_m} m high`}
+                      {ar ? WALL_NAMES_AR[w.id] ?? w.name : w.name}
                     </span>
                   </div>
                   <div className="facade-grid" dir="ltr" style={{ gridTemplateColumns: `repeat(${w.cols}, 1fr)` }}>
@@ -155,7 +157,7 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
                               background: zoneColors[id] ?? "rgba(217, 195, 160, 0.25)",
                               outline: flag ? `2px solid ${ATTENTION_COLORS[flag.level]}` : undefined,
                             }}
-                            title={`${id}${flag ? ` · ${flag.reasons.join(", ")}` : ""}`}
+                            title={zonePlace(id, ar)}
                             onClick={() => setZone(id)}
                           >
                             R{r}C{c}
@@ -164,22 +166,9 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
                       }),
                     )}
                   </div>
-                  <p className="muted small">
-                    {t(
-                      "Row 1 is the wall base. Columns run left to right facing the facade. Click a zone, here or on the model.",
-                      "الصف 1 هو قاعدة الجدار. الأعمدة من اليسار إلى اليمين لمن يقابل الواجهة. اضغط على منطقة هنا أو على النموذج.",
-                    )}
-                  </p>
                 </div>
               ))
-            ) : (
-              <p className="placeholder">
-                {t(
-                  "Wall zones are not mapped for this building yet. They come with its registry entry in contracts/ and its first sensors.",
-                  "مناطق الجدار غير محددة لهذا المبنى بعد. تأتي مع تسجيله في contracts/ وأول حساساته.",
-                )}
-              </p>
-            )}
+            ) : null}
             {reg && (
               <div className="legend small">
                 {layer === "damage" ? (
@@ -193,7 +182,6 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
                     <span><i style={{ background: moistureColor(0.15) }} /> {t("dry", "جاف")}</span>
                     <span><i style={{ background: moistureColor(0.5) }} /> {t("damp", "رطب")}</span>
                     <span><i style={{ background: moistureColor(0.9) }} /> {t("wet", "مبتل")}</span>
-                    {!live.simulation && <span className="muted">{t("run a simulation to colour the zones", "شغّل محاكاة لتلوين المناطق")}</span>}
                   </>
                 ) : (
                   LEVELS.map((l) => (
@@ -203,105 +191,70 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
               </div>
             )}
             {zone && (
-              <div className="zone-facts">
-                <strong>{zone}</strong>
-                <div>
-                  {t("Peak simulated moisture:", "أعلى رطوبة في المحاكاة:")}{" "}
-                  {zoneMoisture !== undefined ? zoneMoisture.toFixed(2) : t("run a simulation", "شغّل محاكاة")}
-                </div>
-                <div>
-                  {t("Risk:", "الخطورة:")}{" "}
-                  {zoneRisk
-                    ? `${riskName(zoneRisk.level)} (A ${zoneRisk.A} + B ${zoneRisk.B} + C ${zoneRisk.C} = ${zoneRisk.magnitude})`
-                    : t("not scored yet", "لم تُقيّم بعد")}
-                </div>
-                <div>
-                  {t("Sensors here:", "الحساسات هنا:")}{" "}
-                  {zoneSensors.length ? zoneSensors.map((s) => sensorLabel(s, ar)).join(ar ? "، " : ", ") : t("none", "لا يوجد")}
-                </div>
-                <div>
-                  {t("Damage here:", "التلف هنا:")}{" "}
-                  {zoneDamage.length
-                    ? zoneDamage
-                        .map(
-                          (d) =>
-                            `${ar ? d.name_ar : d.name_en}${d.severity ? ` (${d.severity}${d.active ? t(", growing", "، يتزايد") : ""})` : ""}: ${ar ? d.step_ar : d.step_en}`,
-                        )
-                        .join(" · ")
-                    : t("none in the latest report", "لا شيء في آخر تقرير")}
-                </div>
-              </div>
+              <ZoneCard
+                zoneId={zone}
+                risk={zoneRisk?.level ?? null}
+                moisture={zoneMoisture}
+                sensors={zoneSensors}
+                damage={zoneDamage.map((d) => ({ name_ar: d.name_ar, name_en: d.name_en, active: d.active, step_ar: d.step_ar, step_en: d.step_en }))}
+              />
             )}
             {attention.length > 0 && (
               <WatchBoard items={attention} rows={walls[0]?.rows ?? 4} cols={walls[0]?.cols ?? 8} selected={zone} onPick={setZone} />
             )}
           </section>
+          )}
 
-          {/* Damage map: the agent's latest damage report on its photo */}
-          <section className="bsec">
-            <h3>{t("Field inspections", "الفحوصات الميدانية")}</h3>
-            <InspectionLinks buildingId={twin.id} onOpen={onOpenInspection} />
-          </section>
+          {reg && (
+            <>
+              <section className="bsec">
+                <h3>{t("Field inspections", "الفحوصات الميدانية")}</h3>
+                <InspectionLinks buildingId={twin.id} onOpen={onOpenInspection} />
+              </section>
 
-          <section className="bsec">
-            <h3>{t("Damage map", "خريطة التلف")}</h3>
-            {reg ? (
-              <DamageMap
-                key={live.damageReport?.eventId ?? "none"}
-                damage={live.damageReport}
-                wallBox={cameraWallBox}
-                rows={walls[0]?.rows ?? 4}
-                cols={walls[0]?.cols ?? 8}
-              />
-            ) : (
-              <p className="placeholder">{t("No damage report for this building yet.", "لا يوجد تقرير تلف لهذا المبنى بعد.")}</p>
-            )}
-          </section>
+              <section className="bsec">
+                <h3>{t("Damage map", "خريطة التلف")}</h3>
+                <DamageMap
+                  key={live.damageReport?.eventId ?? "none"}
+                  damage={live.damageReport}
+                  wallBox={cameraWallBox}
+                  rows={walls[0]?.rows ?? 4}
+                  cols={walls[0]?.cols ?? 8}
+                />
+              </section>
 
-          {/* Live sensors */}
-          <section className="bsec">
-            <h3>{t("Live sensors", "الحساسات المباشرة")}</h3>
-            {sensors.length ? (
-              <SensorList sensors={sensors} live={live} showZone />
-            ) : (
-              <p className="placeholder">{reg
-                  ? t("No sensors reporting. Start the API and the sensor simulator (make api, make sensors).", "لا توجد قراءات. شغّل الخادم ومحاكي الحساسات (make api، make sensors).")
-                  : t("No sensors installed on this building yet.", "لا توجد حساسات مركبة على هذا المبنى بعد.")}</p>
-            )}
-          </section>
+              {/* live sensors: only once they report */}
+              {hasReadings && (
+                <section className="bsec">
+                  <h3>{t("Live sensors", "الحساسات المباشرة")}</h3>
+                  <SensorList sensors={sensors} live={live} showZone />
+                </section>
+              )}
 
-          {/* Cameras */}
-          <section className="bsec">
-            <h3>{t("Cameras", "الكاميرات")}</h3>
-            {reg ? (
-              <CameraFeed
-                photo={live.photo}
-                detections={live.detections}
-                privacy={photoPrivacy(live.photo?.photo_id)}
-                wallBox={cameraWallBox}
-                rows={walls[0]?.rows ?? 4}
-                cols={walls[0]?.cols ?? 8}
-              />
-            ) : (
-              <p className="placeholder">{t("No camera on this building yet.", "لا توجد كاميرا على هذا المبنى بعد.")}</p>
-            )}
-          </section>
+              <section className="bsec">
+                <h3>{t("Cameras", "الكاميرات")}</h3>
+                <CameraFeed
+                  photo={live.photo}
+                  detections={live.detections}
+                  privacy={photoPrivacy(live.photo?.photo_id)}
+                  wallBox={cameraWallBox}
+                  rows={walls[0]?.rows ?? 4}
+                  cols={walls[0]?.cols ?? 8}
+                />
+              </section>
 
-          {/* Activity */}
-          <section className="bsec">
-            {reg ? <EventFeed events={live.events} /> : (
-              <>
-                <h3>{t("Activity", "النشاط")}</h3>
-                <p className="placeholder">{t("Nothing yet.", "لا شيء بعد.")}</p>
-              </>
-            )}
-          </section>
+              {live.events.length > 0 && (
+                <section className="bsec">
+                  <EventFeed events={live.events} />
+                </section>
+              )}
 
-          {/* Agent */}
-          <section className="bsec">
-            <h3>{t("Ask the agent", "اسأل الوكيل")}</h3>
-            {reg ? <AgentChat buildingId={twin.id} /> : <p className="placeholder">{t("The agent works on registered buildings only (B01 for now).", "الوكيل يعمل على المباني المسجلة فقط (B01 حالياً).")}</p>}
-          </section>
+              <section className="bsec">
+                <h3>{t("Ask the agent", "اسأل الوكيل")}</h3>
+                <AgentChat buildingId={twin.id} />
+              </section>
+            </>
+          )}
         </aside>
       </main>
     </div>

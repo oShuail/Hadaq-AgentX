@@ -16,9 +16,12 @@ const STATUS_LABEL: Record<string, [string, string]> = { stale: ["stale", "مت�
 
 export default function SensorList({ sensors, live, showZone = false }: Props) {
   const { t, ar } = useT();
+  // only sensors that report: a row that says "no data" tells nobody anything
+  const reporting = sensors.filter((s) => live.readings[s.id]);
+  if (!reporting.length) return null;
   return (
     <ul className="sensors">
-      {sensors.map((s) => {
+      {reporting.map((s) => {
         const r = live.readings[s.id];
         const real = r?.provenance === "measured";
         const h = sensorHealth(live, s.id);
@@ -31,10 +34,10 @@ export default function SensorList({ sensors, live, showZone = false }: Props) {
             </span>
             <Sparkline values={live.trends[s.id] ?? []} />
             <span className="value">
-              {r ? `${r.value} ${r.unit}` : t("no data", "لا بيانات")}
+              {r ? `${r.value} ${r.unit}` : ""}
               {bad && <span className={`health ${h.status}`}>{t(...STATUS_LABEL[h.status])}</span>}
             </span>
-            <span className={`tag ${real ? "real" : ""}`}>{r ? (real ? t("REAL", "حقيقي") : t("SIM", "محاكاة")) : ""}</span>
+            {real && <span className="tag real">{t("REAL", "حقيقي")}</span>}
           </li>
         );
       })}

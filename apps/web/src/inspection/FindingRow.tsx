@@ -30,6 +30,7 @@ export default function FindingRow({ n, finding: f, selected, locked, onSelect, 
   const [severity, setSeverity] = useState<Severity>(effectiveSeverity(f));
   const [note, setNote] = useState(f.review.note ?? "");
   const [busy, setBusy] = useState(false);
+  const [more, setMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const send = async (request: ReviewRequest) => {
@@ -76,17 +77,8 @@ export default function FindingRow({ n, finding: f, selected, locked, onSelect, 
             {damageName(kind, ar)} <span className="muted">· {sevName(sev)}</span>
           </strong>
           <small>
-            {ar ? (
-              <>
-                <span lang="en" dir="ltr">{DAMAGE_NAMES_EN[kind]}</span> · الشدة {sev} · {shortZone(f.zone_id)} · الثقة {Math.round(f.confidence * 100)}%
-                {f.change ? ` · ${CHANGE_AR[f.change] ?? f.change}` : ""}
-              </>
-            ) : (
-              <>
-                <span lang="ar">{nameAr(kind)}</span> · severity {sev} · {shortZone(f.zone_id)} · confidence {Math.round(f.confidence * 100)}%
-                {f.change ? ` · ${f.change}` : ""}
-              </>
-            )}
+            <span dir="ltr">{shortZone(f.zone_id)}</span>
+            {f.change && f.change !== "unchanged" ? ` · ${ar ? CHANGE_AR[f.change] ?? f.change : f.change}` : ""}
           </small>
         </div>
         {esc && <span className={`esc esc-${esc}`}>{(ar ? ESCALATION_NAMES_AR : ESCALATION_NAMES_EN)[esc]}</span>}
@@ -98,23 +90,24 @@ export default function FindingRow({ n, finding: f, selected, locked, onSelect, 
           {f.review.note ? `: ${f.review.note}` : ""}
         </p>
       )}
-      {f.priority && (
-        <p className="freason">
-          {ar ? f.priority.reason_ar : f.priority.reason_en ?? f.priority.reason_ar} <span className="muted">· {f.priority.score}</span>
-        </p>
-      )}
+      {f.priority && <p className="freason">{ar ? f.priority.reason_ar : f.priority.reason_en ?? f.priority.reason_ar}</p>}
       {f.suspected && <p className="fflag">{t("Suspected: referred to the specialist with no treatment", "اشتباه: يحال للمختص بدون معالجة")}</p>}
-      {f.lookalike && (
-        <div className="flook">
-          <p>{(ar ? f.lookalike.note_ar : null) ?? f.lookalike.options.join(" / ")}</p>
-          <p className="muted" dir="auto">
-            {t("Evidence needed:", "الأدلة المطلوبة:")} {f.lookalike.evidence_needed.join("; ")}
+      {/* the rest (confidence, a look-alike to rule out) only on demand */}
+      {more && (
+        <div className="flook" onClick={(e) => e.stopPropagation()}>
+          <p>
+            {t("Detection confidence", "ثقة الكشف")} <b dir="ltr">{Math.round(f.confidence * 100)}%</b> · {t("severity", "الشدة")} {sev}/3
           </p>
+          {f.lookalike && <p>{(ar ? f.lookalike.note_ar : null) ?? f.lookalike.options.join(" / ")}</p>}
         </div>
       )}
 
       <footer onClick={(e) => e.stopPropagation()}>
-        <span className={`rstat rstat-${status}`}>{(ar ? REVIEW_NAMES_AR : REVIEW_NAMES_EN)[status]}</span>
+        {status === "pending" ? (
+          <button className="linkish fmore" onClick={() => setMore((m) => !m)}>{more ? t("Less", "أقل") : t("Details", "تفاصيل")}</button>
+        ) : (
+          <span className={`rstat rstat-${status}`}>{(ar ? REVIEW_NAMES_AR : REVIEW_NAMES_EN)[status]}</span>
+        )}
         {!locked && !correcting && (
           <div className="ractions">
             <button className="ok" disabled={busy} onClick={() => send({ status: "accepted" })}>{t("Accept", "قبول")}</button>

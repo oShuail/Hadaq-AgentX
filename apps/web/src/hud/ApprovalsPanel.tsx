@@ -67,6 +67,7 @@ export default function ApprovalsPanel({ approvals, onOpen }: Props) {
         </details>
       )}
 
+      {auto.length > 0 && (
       <details className="appr-group">
         <summary>
           {t("Done by the agent on its own", "نفّذها الوكيل تلقائياً")} <span className="count muted">{auto.length}</span>
@@ -78,9 +79,9 @@ export default function ApprovalsPanel({ approvals, onOpen }: Props) {
               <span>{ar ? a.title_ar : a.title_en}</span>
             </li>
           ))}
-          {auto.length === 0 && <li className="muted">{t("Nothing yet.", "لا شيء بعد.")}</li>}
         </ul>
       </details>
+      )}
 
       {policy && (
         <details className="appr-group">

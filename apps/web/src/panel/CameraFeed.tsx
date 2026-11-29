@@ -19,8 +19,8 @@ export interface PhotoPrivacy {
 /** Privacy note the API puts on the new_photo event: faces are hidden before a photo is stored. */
 export function privacyText(p: PhotoPrivacy, ar = false): string {
   if (!p.checked) return ar ? "لم يُفحص للخصوصية" : "privacy not checked";
-  if (ar) return p.faces_hidden ? `أُخفي ${p.faces_hidden} ${p.faces_hidden === 1 ? "وجه" : "وجوه"}` : "لا وجوه في الصورة";
-  return p.faces_hidden ? `${p.faces_hidden} face${p.faces_hidden === 1 ? "" : "s"} hidden` : "no faces found";
+  if (ar) return p.faces_hidden ? `أُخفي ${p.faces_hidden} ${p.faces_hidden === 1 ? "وجه" : "وجوه"}` : "";
+  return p.faces_hidden ? `${p.faces_hidden} face${p.faces_hidden === 1 ? "" : "s"} hidden` : "";
 }
 
 const CLS: Record<string, [string, string]> = {
@@ -76,7 +76,7 @@ export default function CameraFeed({ photo, detections, privacy, wallBox = REG_W
       <div className="cam-head">
         <strong>{t("Front camera", "الكاميرا الأمامية")}</strong>
         <span className="cam-id" dir="ltr">{camId}</span>
-        {privacy && (
+        {privacy && privacyText(privacy, ar) && (
           <span className={`ptag ${privacy.checked ? "" : "warn"}`} title={t("Faces are hidden before a photo is stored", "تُخفى الوجوه قبل حفظ الصورة")}>
             {privacyText(privacy, ar)}
           </span>

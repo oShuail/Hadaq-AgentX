@@ -384,21 +384,22 @@ export class Twin {
       });
     }
 
-    // The other twin with its own page (AL Turaif House, the real scan): a card over its footprint like Qasr Salwa's.
+    // The other twin with its own page (AL Turaif House, the real scan): a small tag on its roof; a click opens its page.
     for (const twin of TWINS) {
       if (twin.onMap === "focus") continue;
       const ring = this.twinRings.get(twin.id);
       if (!ring) continue;
       const [cx, cy] = centroid(ring);
       this.labels.add({
-        text: twin.ar ? `${twin.name} · ${twin.ar}` : twin.name,
+        text: twin.name,
         textAr: twin.ar ?? twin.name,
-        sub: "Real 3D scan: open its page",
-        subAr: "مسح ثلاثي الأبعاد حقيقي: افتح صفحته",
+        title: "Real 3D scan: open its page",
+        titleAr: "مسح ثلاثي الأبعاد حقيقي: افتح صفحته",
         kind: "focus",
-        // higher than Qasr Salwa's card (the two buildings are close): from afar the cards stack instead of overlapping
-        position: new THREE.Vector3(cx, site.ground(cx, cy) + 100, -cy),
-        priority: 10,
+        cls: "compact",
+        // a small tag just above its own roof (not floating high in the air)
+        position: new THREE.Vector3(cx, site.ground(cx, cy) + 22, -cy),
+        priority: 9.5, // after Qasr Salwa's card, before place names
         onClick: () => this.cb.onSelect({ kind: "building", osmId: null, name: twin.name, isFocus: false, twinId: twin.id }),
       });
     }

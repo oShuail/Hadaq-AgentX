@@ -43,36 +43,23 @@ export default function PriorityPanel({ priority, onFly }: { priority: SitePrior
                   <span className="priority-head">
                     {r.worst_escalation ? (
                       <span className={`esc esc-${r.worst_escalation}`}>{esc[r.worst_escalation]}</span>
-                    ) : (
-                      <span className="esc esc-none">{t("none", "لا يوجد")}</span>
-                    )}
+                    ) : null}
                     <b>{ar ? r.name_ar : r.name_en}</b>
-                    <span className="priority-en" lang={ar ? "en" : "ar"}>{ar ? r.name_en : r.name_ar}</span>
                   </span>
-                  <span className="priority-why">
-                    {r.top_reason_ar ??
-                      (r.last_survey_at ? t("no open damage", "لا تلف مفتوح") : t("not surveyed yet", "لم يُمسح بعد"))}
-                  </span>
-                  <span className="priority-when">
-                    {d === null
-                      ? t("never surveyed", "لم يُمسح")
-                      : d === 0
-                        ? t("last survey today", "آخر مسح اليوم")
-                        : t(`last survey ${d} days ago`, `آخر مسح قبل ${d} يوم`)}
-                    {counts && <> · {counts}</>}
-                  </span>
+                  {r.top_reason_ar && <span className="priority-why">{r.top_reason_ar}</span>}
+                  {(d !== null || counts) && (
+                    <span className="priority-when">
+                      {d === null ? "" : d === 0 ? t("surveyed today", "مُسح اليوم") : t(`surveyed ${d} days ago`, `مُسح قبل ${d} يوم`)}
+                      {d !== null && counts ? " · " : ""}
+                      {counts}
+                    </span>
+                  )}
                 </span>
               </button>
             </li>
           );
         })}
       </ol>
-      <p className="muted priority-note">
-        {t(
-          "Ranked by the core API: DGDA criteria with weights ASSUMED; the conservator's review decides.",
-          "الترتيب من الخادم الأساسي: معايير الهيئة بأوزان مفترضة، والقرار لمراجعة المختص.",
-        )}
-      </p>
       <SurveyPlanner />
     </div>
   );

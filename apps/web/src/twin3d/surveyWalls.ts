@@ -32,6 +32,8 @@ const PHOTO_OFFSET = 0.9;
 const MARK_OFFSET = 1.1;
 const ESC_COLOR: Record<Escalation, string> = { urgent: "#c07a7a", high: "#c9a24d", medium: "#9c8f78", low: "#6b9e78" };
 
+const SHOW_MARKS = false;
+
 export class SurveyWall {
   group = new THREE.Group();
   private plane: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
@@ -91,6 +93,9 @@ export class SurveyWall {
         },
       );
     }
+    // the finding marks (D1, D2…) are not drawn on the map any more: the photo on the facade is enough there, and the
+    // findings are listed on the building page. Set SHOW_MARKS to bring them back.
+    if (!SHOW_MARKS) return;
     for (const m of photo.marks) {
       const [u0, v0, u1, v1] = m.boxWallM;
       const el = document.createElement("button");

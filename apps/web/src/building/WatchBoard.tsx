@@ -55,7 +55,7 @@ export default function WatchBoard({ items, rows, cols, selected, onPick }: Prop
                 <b dir="ltr">{a.zoneId.split("-").pop()}</b>
                 <span className="watch-lvl">{t(...LEVEL[a.level])}</span>
               </span>
-              <span className="watch-why">{a.reasons.join(" · ")}</span>
+              {a.reasons[0] && <span className="watch-why">{a.reasons[0]}</span>}
             </button>
           );
         })}

@@ -61,7 +61,7 @@ export default function WallPhoto({ wall, imageUrl, items, selected, onSelect, s
           </button>
         );
       })}
-      {!photo && (
+      {!photo && imageUrl && (
         <p className="wnote" dir="auto">
           {imageUrl
             ? t("The photo did not load: marks on a drawn wall", "لم تُحمّل الصورة: العلامات على جدار مرسوم")

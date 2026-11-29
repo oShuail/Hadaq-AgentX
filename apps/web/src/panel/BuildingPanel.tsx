@@ -13,6 +13,7 @@ import registry from "../../../../contracts/building_b01.json";
 import CameraFeed from "./CameraFeed";
 import EventFeed from "./EventFeed";
 import SensorList from "./SensorList";
+import ZoneCard from "./ZoneCard";
 
 interface Props {
   selection: Selection | null;
@@ -25,7 +26,7 @@ const LEVEL_ORDER: RiskLevel[] = ["low", "medium", "high", "very_high"];
 
 function Badge({ level }: { level: RiskLevel | null }) {
   const { t, ar } = useT();
-  if (!level) return <span className="badge muted">{t("No risk yet", "لا تقييم خطورة بعد")}</span>;
+  if (!level) return null;
   return (
     <span className="badge" style={{ borderColor: RISK_COLORS[level], color: RISK_COLORS[level] }}>
       {t("Risk:", "الخطورة:")} {ar ? RISK_NAMES[level].ar : RISK_NAMES[level].en}
@@ -59,20 +60,14 @@ export default function BuildingPanel({ selection, live, onFlyToFocus, onOpenPag
       return (
         <aside className="panel">
           <h2>{title(twin)}</h2>
-          <p className="muted">{t(twin.note, twin.noteAr ?? twin.note)}</p>
+          <p className="muted">{t("A real 3D scan.", "مسح ثلاثي الأبعاد حقيقي.")}</p>
           <button className="primary" onClick={() => onOpenPage(twin.id)}>{t("Open building page", "فتح صفحة المبنى")}</button>
         </aside>
       );
     return (
       <aside className="panel">
         <h2>{selection.name}</h2>
-        <p className="muted">{t("No twin yet.", "لا يوجد توأم بعد.")}{selection.osmId !== null ? ` OSM id ${selection.osmId}.` : ""}</p>
-        <p className="muted small">
-          {t(
-            "Scaling to more buildings = scan it, register it, attach sensors. Same pipeline.",
-            "التوسع لمبانٍ أكثر: مسح المبنى ثم تسجيله ثم تركيب الحساسات. نفس المسار.",
-          )}
-        </p>
+        <p className="muted">{t("Not monitored yet.", "غير مراقب بعد.")}</p>
       </aside>
     );
   }
@@ -90,21 +85,19 @@ export default function BuildingPanel({ selection, live, onFlyToFocus, onOpenPag
   return (
     <aside className="panel">
       <div className="panel-head">
-        <h2>{zoneId ?? title(FOCUS_TWIN)}</h2>
-        <Badge level={zoneId ? zoneRisk?.level ?? null : worst} />
+        <h2>{title(FOCUS_TWIN)}</h2>
+        {!zoneId && <Badge level={worst} />}
       </div>
       {zoneId && (
-        <div className="zone-facts">
-          <div>
-            {t("Peak simulated moisture:", "أعلى رطوبة في المحاكاة:")}{" "}
-            {zoneMoisture !== undefined ? zoneMoisture.toFixed(2) : t("run a simulation", "شغّل محاكاة")}
-          </div>
-          {zoneRisk && (
-            <div>
-              ABC: A {zoneRisk.A} + B {zoneRisk.B} + C {zoneRisk.C} = {zoneRisk.magnitude} <span className="evidence">{zoneRisk.risk_id}</span>
-            </div>
-          )}
-        </div>
+        <ZoneCard
+          zoneId={zoneId}
+          risk={zoneRisk?.level ?? null}
+          moisture={zoneMoisture}
+          sensors={sensors.filter((s) => s.zone_id === zoneId)}
+          damage={(live.damageReport?.report.items ?? [])
+            .filter((d) => d.zone_id === zoneId)
+            .map((d) => ({ name_ar: d.name_ar, name_en: d.name_en, active: d.active, step_ar: d.step_ar, step_en: d.step_en }))}
+        />
       )}
 
       <div className="tabs">
@@ -114,8 +107,12 @@ export default function BuildingPanel({ selection, live, onFlyToFocus, onOpenPag
 
       {tab === "live" ? (
         <>
-          <h3>{t("Live sensors", "الحساسات المباشرة")}</h3>
-          <SensorList sensors={sensors.filter((s) => !zoneId || s.zone_id === zoneId)} live={live} />
+          {sensors.some((s) => (!zoneId || s.zone_id === zoneId) && live.readings[s.id]) && (
+            <>
+              <h3>{t("Live sensors", "الحساسات المباشرة")}</h3>
+              <SensorList sensors={sensors.filter((s) => !zoneId || s.zone_id === zoneId)} live={live} />
+            </>
+          )}
           <CameraFeed photo={live.photo} detections={live.detections} />
           <EventFeed events={live.events} />
           <button className="primary" onClick={() => onOpenPage(FOCUS_TWIN.id)}>{t("Open building page", "فتح صفحة المبنى")}</button>

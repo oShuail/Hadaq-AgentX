@@ -155,11 +155,6 @@ export default function InspectionPage({ inspectionId, onBack }: Props) {
               {t("Urgent", "عاجل")} ({urgent.length}): {urgent.map((f) => `D${numberOf.get(f.finding_id)} ${shortZone(f.zone_id)}`).join(ar ? "، " : ", ")}
             </strong>
             <span>{ar ? URGENT_ACTION_AR : URGENT_ACTION_EN}</span>
-            <small>
-              {ar
-                ? "(أسئلة الهيئة، س14) الوكيل يصنّف ويرفع الحالة، والقرار لمهندس الترميم ثم مدير الموقع."
-                : "(DGDA Q14) The agent classifies and escalates; the conservation engineer, then the site manager, decides."}
-            </small>
           </div>
         )}
 
@@ -174,9 +169,8 @@ export default function InspectionPage({ inspectionId, onBack }: Props) {
           <section className="iview">
             <div className="ivhead">
               <span>
-                {wall ? `${ar ? WALL_NAMES_AR[wall.id] ?? wall.name : wall.name} · ${wall.width_m} × ${wall.height_m} ${t("m", "م")}` : inspection.wall_id}
-                {capture ? ` · ${t("photo", "صورة")} ${when(capture.captured_at)}` : ""}
-                {capture?.scale === "relative" ? t(" · relative scale", " · قياس نسبي") : ""}
+                {wall ? (ar ? WALL_NAMES_AR[wall.id] ?? wall.name : wall.name) : inspection.wall_id}
+                {capture ? ` · ${when(capture.captured_at)}` : ""}
               </span>
               <label className="ztoggle">
                 <input type="checkbox" checked={showZones} onChange={(e) => setShowZones(e.target.checked)} /> {t("Zone grid", "شبكة المناطق")}
@@ -193,20 +187,13 @@ export default function InspectionPage({ inspectionId, onBack }: Props) {
               </p>
             )}
             <Legend findings={inspection.findings} />
-            <p className="inote">
-              {ar
-                ? `النتائج من نموذج الكشف (${inspection.findings[0]?.model ?? "غير متاح"}). أوزان الأولوية مفترضة. أوامر العمل مسودات تحتاج فحصاً ميدانياً.`
-                : `Findings are model output (${capture?.provenance ?? "model_output"} photo, detector ${inspection.findings[0]?.model ?? "n/a"}). Priority weights are ASSUMED. Work orders are drafts that need a field check.`}
-            </p>
           </section>
 
           <aside className="iside">
             <div className="ihead">
               <h2>{title}</h2>
               <p className="muted">
-                {ar
-                  ? `${inspection.findings.length} نتيجة · ${pending ? `${pending} بانتظار المراجعة` : "كل النتائج مراجعة"}`
-                  : `${inspection.findings.length} findings · ${pending ? `${pending} pending review` : "every finding reviewed"}`}
+                {pending ? t(`${pending} to review`, `باقي ${pending} للمراجعة`) : t("All reviewed", "كل النتائج مراجعة")}
                 {approved
                   ? ar
                     ? ` · اعتمده ${roleAr(inspection.approved_by)} ${when(inspection.approved_at)}`

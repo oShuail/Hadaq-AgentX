@@ -104,6 +104,10 @@ button.icon { width: 38px; height: 38px; display: grid; place-items: center; pad
 .twin-label.focus::before { content: ""; position: absolute; left: 10px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 0 rgba(224, 177, 90, 0.8); animation: pulse 1.8s infinite; }
 .twin-label.focus span { font-size: 14px; font-weight: 700; color: #fff; font-family: "IBM Plex Sans Arabic", var(--display); }
 .twin-label.focus small { font-size: 11.5px; color: var(--muted); }
+.twin-label.focus.compact { padding: 3px 9px 4px 20px; border-radius: 999px; background: rgba(36, 24, 16, 0.82); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); }
+.twin-label.focus.compact::before { left: 8px; width: 6px; height: 6px; margin-top: -3px; }
+.twin-label.focus.compact span { font-size: 12px; font-weight: 600; }
+.twin-label.focus.compact span::after { content: "3D"; margin-inline-start: 6px; padding: 0 4px; border-radius: 4px; font-size: 9.5px; font-weight: 700; color: #21160e; background: var(--gold); vertical-align: 1px; }
 .twin-label.clickable { pointer-events: auto; cursor: pointer; }
 .twin-label.clickable:hover { border-color: var(--gold); }
 @keyframes pulse { 70% { box-shadow: 0 0 0 9px rgba(224, 177, 90, 0); } 100% { box-shadow: 0 0 0 0 rgba(224, 177, 90, 0); } }
@@ -851,10 +855,31 @@ button.dmore { justify-self: start; display: inline-flex; align-items: center; g
 
 /* Every menu reads a size smaller so it fits a laptop screen (zoom scales text, padding and icons together; the map,
    the 3D labels and the weather layer keep their size). The side panel's body is a step smaller again. */
-.hud .tower, .hud .tower-tr, .hud .sunclock, .hud .forecast-card, .bell-pop, .note-toast, .toast { zoom: 0.85; }
+.hud .tower, .hud .tower-tr, .hud .sunclock, .hud .forecast-card, .bell-pop, .note-toast, .toast { zoom: 0.8; }
 .tower-panel-body { zoom: 0.94; }
-.tower-panel { max-height: calc(100% - 110px); }
-.bpage .topbar, .bpage-side { zoom: 0.88; }
+.tower-panel { max-height: calc(100% - 100px); }
+.bpage .topbar, .bpage-side, .bpage-note { zoom: 0.8; }
+.ipage .iscreen { zoom: 0.8; }
+/* full-screen camera undoes the zoom of the panel it sits in */
+.bpage-side .cam-screen.full { zoom: 1.25; }
+.tower-panel .cam-screen.full { zoom: 1.33; }
+
+/* One wall zone at a glance (panel/ZoneCard.tsx) */
+.zcard { display: grid; gap: 7px; margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: rgba(255, 240, 220, 0.04); border: 1px solid var(--line-strong); }
+.zcard-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.zcard-head b { font-size: 17px; }
+.zcard-head .muted { font-size: 12px; }
+.zcard-head .zchip.risk { margin-inline-start: auto; }
+.zchips { display: flex; flex-wrap: wrap; gap: 5px; }
+.zchip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 12px; white-space: nowrap; }
+.zchip.dmg { border-color: rgba(192, 122, 122, 0.6); background: rgba(192, 122, 122, 0.12); }
+.zchip.wet { border-color: rgba(127, 167, 168, 0.6); background: rgba(127, 167, 168, 0.12); }
+.zchip small { color: var(--muted); }
+.zstep { margin: 0; font-size: 12.5px; line-height: 1.5; }
+.zstep span { color: var(--copper-hi); font-weight: 600; }
+.bpage-only { margin: 6px 0; color: var(--muted); font-size: 13px; }
+.isummary p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.frow .fmore { font-size: 12px; }
 
 /* Weather over the whole map while a simulation plays (hud/WeatherFx.tsx) */
 .weather-fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }

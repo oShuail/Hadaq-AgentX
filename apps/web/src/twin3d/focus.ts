@@ -341,9 +341,9 @@ export class WallOverlay {
     const prefix = `${this.buildingId}-${this.wall.id}-`;
     const [ox, oy] = this.place.out;
     const [lx, ly] = this.place.left;
-    for (const item of items) {
+    items.forEach((item, idx) => {
       const m = item.zoneId.replace(prefix, "").match(/^R(\d+)C(\d+)$/);
-      if (!m) continue;
+      if (!m) return;
       const r = Number(m[1]);
       const c = Number(m[2]);
       const a0 = this.place.wallLength / 2 - (c - 1) * colW - 0.1;
@@ -363,14 +363,17 @@ export class WallOverlay {
       const line = new Line2(geom, mat);
       line.renderOrder = 10;
       this.attention.add(line);
+      // a label only on the three that matter most, with the zone and at most one short word: more piles up
+      if (idx >= 3) return;
       const el = document.createElement("div");
       el.className = `twin-attention ${item.level}`;
-      el.textContent = `${item.zoneId.replace(prefix, "")} · ${item.reasons.join(" · ")}`;
+      const word = item.reasons[0] && item.reasons[0].length <= 10 ? item.reasons[0] : "";
+      el.textContent = word ? `${item.zoneId.replace(prefix, "")} · ${word}` : item.zoneId.replace(prefix, "");
       const label = new CSS2DObject(el);
       const [x, , z] = pt((a0 + a1) / 2, hi + 0.4);
       label.position.set(x, hi + 0.4, z);
       label.center.set(0.5, 1);
       this.attention.add(label);
-    }
+    });
   }
 }

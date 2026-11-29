@@ -33,10 +33,10 @@ export default function EventFeed({ events }: { events: HadaqEvent[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const worth = events.filter(worthShowing);
   const shown = worth.slice(0, all ? 12 : 4);
+  if (!shown.length) return null;
   return (
     <div className="events">
       <h3>{t("Activity", "النشاط")}</h3>
-      {shown.length === 0 && <p className="muted small">{t("Nothing yet.", "لا شيء بعد.")}</p>}
       <ul className="tl">
         {shown.map((e) => {
           const damage = damageReportOf(e);

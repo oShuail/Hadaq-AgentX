@@ -5,6 +5,7 @@ import { api } from "../api/client";
 import { useT } from "../i18n";
 import type { ChatResponse } from "../types/contracts";
 import AnswerText from "./AnswerText";
+import DamageCards from "./DamageCards";
 
 type Message = { role: "user" | "agent"; text: string; response?: ChatResponse };
 
@@ -28,7 +29,11 @@ const SUGGESTIONS_AR = [
   "وش يصير لو أصلحنا التصريف؟",
 ];
 
-export default function AgentChat({ buildingId }: { buildingId: string }) {
+// "Prepare the damage report": the agent sends the findings to the conservation expert (it waits for approval).
+const REPORT_EN = "Prepare the damage report for expert review";
+const REPORT_AR = "جهّز تقرير التلف لمراجعة المختص";
+
+export default function AgentChat({ buildingId, onZone }: { buildingId: string; onZone?: (zoneId: string) => void }) {
   const { t, ar } = useT();
   const SUGGESTIONS = ar ? SUGGESTIONS_AR : SUGGESTIONS_EN;
   const [messages, setMessages] = useState<Message[]>([]);
@@ -69,25 +74,56 @@ export default function AgentChat({ buildingId }: { buildingId: string }) {
             ))}
           </div>
         )}
-        {messages.map((m, i) => (
-          <div key={i} className={`msg ${m.role}`}>
-            {m.role === "agent" ? <AnswerText text={m.text} onEvidence={openEvidence} /> : <div className="text" dir="auto">{m.text}</div>}
-            {m.response && (
-              <div className="meta">
-                {m.response.needs_approval && <span className="badge warn">{t("Waiting for expert approval", "بانتظار اعتماد المختص")}</span>}
-                {m.response.evidence_ids.map((id) => (
-                  <button key={id} className="evidence" onClick={() => openEvidence(id)}>{id}</button>
-                ))}
-                {m.response.tool_calls.length > 0 && (
-                  <details>
-                    <summary>{m.response.tool_calls.length} {t("tool calls", "استدعاء أدوات")}</summary>
-                    <ul>{m.response.tool_calls.map((c, j) => <li key={j}>{c.name}</li>)}</ul>
+        {messages.map((m, i) => {
+          const damage = m.response?.damage;
+          if (m.role === "user") return <div key={i} className="msg user"><div className="text" dir="auto">{m.text}</div></div>;
+          const records = m.response?.evidence_ids ?? [];
+          const calls = m.response?.tool_calls ?? [];
+          return (
+            <div key={i} className={`msg agent${damage ? " with-cards" : ""}`}>
+              {damage ? (
+                <>
+                  <DamageCards
+                    damage={damage}
+                    onZone={onZone}
+                    onEvidence={openEvidence}
+                    reportSent={m.response?.needs_approval}
+                    onReport={() => send(ar ? REPORT_AR : REPORT_EN)}
+                  />
+                  <details className="fulltext">
+                    <summary>{t("Full answer text", "النص الكامل للإجابة")}</summary>
+                    <AnswerText text={m.text} onEvidence={openEvidence} />
                   </details>
-                )}
-              </div>
-            )}
-          </div>
-        ))}
+                </>
+              ) : (
+                <AnswerText text={m.text} onEvidence={openEvidence} />
+              )}
+              {m.response && (m.response.needs_approval || records.length > 0 || calls.length > 0) && (
+                <div className="meta">
+                  {m.response.needs_approval && <span className="badge warn">{t("Waiting for expert approval", "بانتظار اعتماد المختص")}</span>}
+                  {records.length > 0 && (
+                    <details>
+                      <summary>{t(`${records.length} records`, `${records.length} سجلات`)}</summary>
+                      <div className="chips">
+                        {records.map((id) => (
+                          <button key={id} className="evidence" onClick={() => openEvidence(id)}>{id}</button>
+                        ))}
+                      </div>
+                    </details>
+                  )}
+                  {calls.length > 0 && (
+                    <details>
+                      <summary>{t(`${calls.length} tool calls`, `${calls.length} استدعاء أدوات`)}</summary>
+                      <div className="chips">
+                        {calls.map((c, j) => <span key={j} className="tool-chip" dir="ltr">{c.name}</span>)}
+                      </div>
+                    </details>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
         {busy && <div className="msg agent muted">{t("Investigating...", "جاري التحقق...")}</div>}
       </div>
       {evidence && (

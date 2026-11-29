@@ -206,6 +206,10 @@ export default function App() {
     setFly((f) => ({ target: `twin:${buildingId}`, nonce: f.nonce + 1 }));
   };
 
+  // Qasr Salwa's wall grid is on the map (and not taken over by a disaster run): the wall colour pill and, on
+  // Moisture, the 7-day forecast card show only then.
+  const wallShown = !!focusSelected && tab !== "simulation";
+
   const pageTwin = route.page === "building" ? twinById(route.id) : null;
   const pageOpen = !!pageTwin || route.page === "inspection";
 
@@ -281,7 +285,15 @@ export default function App() {
               {tab === "twin" && (
                 <BuildingPanel selection={selection} live={live} onFlyToFocus={() => go("focus")} onOpenPage={openPage} />
               )}
-              {tab === "agent" && <AgentChat buildingId={live.building?.building.id ?? BUILDING_ID} />}
+              {tab === "agent" && (
+                <AgentChat
+                  buildingId={live.building?.building.id ?? BUILDING_ID}
+                  onZone={(zoneId) => {
+                    setSelection({ kind: "zone", zoneId });
+                    go("focus");
+                  }}
+                />
+              )}
               {tab === "priority" && <PriorityPanel priority={priority} onFly={flyToBuilding} />}
               {tab === "approvals" && <ApprovalsPanel approvals={approvals} onOpen={openLink} />}
               {tab === "simulation" && (
@@ -310,7 +322,7 @@ export default function App() {
           </aside>
         )}
 
-        {layer === "moisture" && tab !== "simulation" && (
+        {layer === "moisture" && wallShown && (
           <ForecastCard
             forecast={forecast}
             hour={forecastHour}
@@ -328,6 +340,7 @@ export default function App() {
           setSpeed={setSpeed}
           layer={layer}
           setLayer={setLayer}
+          showLayer={wallShown}
         />
 
         {coordinate && (

@@ -1,5 +1,5 @@
-// Bottom-left tower (owner: Omar): the six camera views, "About and sources" (what the model is made of,
-// the honesty notes, the sources and the bake date) and the map attribution.
+// Bottom corner (owner: Omar): a small "Views" button; a click opens the six camera views, "About and sources" (what the
+// model is made of, the honesty notes, the sources and the bake date) and the map attribution, a second click hides them.
 import { useState } from "react";
 
 import { useT } from "../i18n";
@@ -14,9 +14,10 @@ interface Props {
 export default function ViewsTower({ view, onView, stats }: Props) {
   const { t, date } = useT();
   const [about, setAbout] = useState(false);
+  const [shown, setShown] = useState(false);
   return (
     <div className="tower tower-bl">
-      {about && (
+      {shown && about && (
         <div className="about-pop" role="dialog" aria-label={t("About and sources", "عن النموذج والمصادر")}>
           <div className="about-head">
             <strong>{t("About this model", "عن هذا النموذج")}</strong>
@@ -51,24 +52,45 @@ export default function ViewsTower({ view, onView, stats }: Props) {
           )}
         </div>
       )}
-      <div className="tower-body">
-        <div className="tower-head">
-          <span>{t("Views", "المناظر")}</span>
-          <button className="link" aria-expanded={about} onClick={() => setAbout((a) => !a)}>
-            {t("About and sources", "عن النموذج والمصادر")}
-          </button>
-        </div>
-        <div className="hud-views" role="group" aria-label={t("Camera views", "مناظر الكاميرا")}>
-          {VIEWS.map((v) => (
-            <button key={v.id} aria-pressed={view === v.id} className={view === v.id ? "on" : ""} onClick={() => onView(v.id)}>
-              {t(v.label, v.ar)}
+      {shown && (
+        <div className="tower-body" id="views-panel">
+          <div className="tower-head">
+            <span>{t("Views", "المناظر")}</span>
+            <button className="link" aria-expanded={about} onClick={() => setAbout((a) => !a)}>
+              {t("About and sources", "عن النموذج والمصادر")}
             </button>
-          ))}
+          </div>
+          <div className="hud-views" role="group" aria-label={t("Camera views", "مناظر الكاميرا")}>
+            {VIEWS.map((v) => (
+              <button key={v.id} aria-pressed={view === v.id} className={view === v.id ? "on" : ""} onClick={() => onView(v.id)}>
+                {t(v.label, v.ar)}
+              </button>
+            ))}
+          </div>
+          <p className="hud-fine">
+            © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · Microsoft footprints · Esri imagery · AWS terrain
+          </p>
         </div>
-        <p className="hud-fine">
-          © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · Microsoft footprints · Esri imagery · AWS terrain
-        </p>
-      </div>
+      )}
+      <button
+        className={`views-toggle${shown ? " open" : ""}`}
+        aria-expanded={shown}
+        aria-controls="views-panel"
+        title={shown ? t("Hide the views", "إخفاء المناظر") : t("Views and sources", "المناظر والمصادر")}
+        onClick={() => {
+          setShown((v) => !v);
+          setAbout(false);
+        }}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+          <circle cx="12" cy="13" r="4" />
+        </svg>
+        <span>{t("Views", "المناظر")}</span>
+        <svg className="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d="M6 15l6-6 6 6" />
+        </svg>
+      </button>
     </div>
   );
 }

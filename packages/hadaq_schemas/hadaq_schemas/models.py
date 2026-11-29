@@ -197,3 +197,6 @@ class ChatResponse(BaseModel):
     tool_calls: list[dict[str, Any]] = Field(default_factory=list)
     needs_approval: bool = False
     unverified_numbers: list[str] = Field(default_factory=list)
+    # Optional: the damage findings this answer cites (det_* evidence), as data the web draws as cards (one per
+    # finding: zone, type, priority, treatment, materials, tools). The answer text stays the full version.
+    damage: dict[str, Any] | None = None

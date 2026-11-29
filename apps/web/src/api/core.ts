@@ -1,6 +1,7 @@
 // The core API (Spring, services/core, owner: Turki): contracts v2 under /api/v2. Every request says who is acting
 // with the X-Hadaq-User header (hackathon only, no real auth). The review and the approval need "conservator".
 import { CORE_URL } from "../config";
+import { st } from "../twin3d/sceneLang";
 import type {
   ApprovalPolicy,
   ApprovalRequest,
@@ -21,7 +22,7 @@ import type {
 
 const V2 = `${CORE_URL}/api/v2`;
 
-/** An error from the core API with its HTTP status (409 = not allowed in this state, 403 = wrong role). */
+/** An error from the core API with its HTTP status (409 = not allowed in this state, 403 = wrong role, 0 = unreachable). */
 export class CoreError extends Error {
   constructor(
     message: string,
@@ -34,7 +35,19 @@ export class CoreError extends Error {
 async function call<T>(path: string, role: Role, init: RequestInit = {}, base = V2): Promise<T> {
   const headers: Record<string, string> = { "X-Hadaq-User": role };
   if (init.body) headers["Content-Type"] = "application/json";
-  const response = await fetch(`${base}${path}`, { ...init, headers });
+  let response: Response;
+  try {
+    response = await fetch(`${base}${path}`, { ...init, headers });
+  } catch {
+    // The browser could not reach the core at all ("Failed to fetch"): it is not running, or CORE_URL points elsewhere.
+    throw new CoreError(
+      st(
+        `Can't reach the core server (${CORE_URL}). Start it (make core), then try again.`,
+        `تعذّر الوصول إلى الخادم الأساسي (${CORE_URL}). شغّله (make core) ثم أعد المحاولة.`,
+      ),
+      0,
+    );
+  }
   if (!response.ok) {
     let detail = "";
     try {

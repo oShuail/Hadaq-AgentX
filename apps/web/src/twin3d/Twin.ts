@@ -28,6 +28,7 @@ import { type GlowLayer, buildGlow } from "./lights";
 import { type PalmLayer, buildPalms } from "./palms";
 import { type Site, loadSite } from "./siteData";
 import { sunPosition } from "./sun";
+import { clearZoneShotSource, setZoneShotSource } from "./zoneShots";
 import { buildTerrain, type TerrainLayer } from "./terrain";
 import { type WalkerLayer, buildWalkers, crowdAt } from "./walkers";
 
@@ -185,6 +186,9 @@ export class Twin {
   private ratio = 1;
   private maxRatio = 1;
   private perf = { frames: 0, since: 0 };
+  // pictures of one wall zone asked for by the agent chat's damage cards (snapshotZone), taken one per frame
+  private shots: { zoneId: string; color: string; key: string; resolve: (url: string | null) => void }[] = [];
+  private shotCache = new Map<string, string>();
 
   constructor(private container: HTMLElement, private cb: TwinCallbacks) {
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
@@ -198,6 +202,7 @@ export class Twin {
     renderer.domElement.className = "twin-canvas";
     container.appendChild(renderer.domElement);
     this.renderer = renderer;
+    setZoneShotSource(this);
     this.pmrem = new THREE.PMREMGenerator(renderer);
 
     this.labelsRenderer = new CSS2DRenderer();
@@ -618,6 +623,7 @@ export class Twin {
   /** Stop drawing while the map is hidden (e.g. a building page is open). */
   setPaused(p: boolean) {
     this.paused = p;
+    if (p) for (const s of this.shots.splice(0)) s.resolve(null);
     if (!p) this.resize();
   }
 
@@ -849,6 +855,96 @@ export class Twin {
   }
 
   // ------------------------------------------------------------------------------------------------
+  // Zone pictures (the agent chat's damage cards)
+
+  /** A picture of one wall zone of Qasr Salwa on the real model, the zone outlined in `color` and the rest of the grid
+   * faint, seen at a slight angle so it reads as 3D. Taken in the frame loop; cached per zone and colour. */
+  snapshotZone(zoneId: string, color: string): Promise<string | null> {
+    const key = `${zoneId}|${color}`;
+    const hit = this.shotCache.get(key);
+    if (hit) return Promise.resolve(hit);
+    if (this.paused) return Promise.resolve(null); // the map is hidden behind a page: nothing to draw from
+    return new Promise((resolve) => this.shots.push({ zoneId, color, key, resolve }));
+  }
+
+  private takeShot(shot: { zoneId: string; color: string; key: string; resolve: (url: string | null) => void }) {
+    const frame = this.overlay?.framing(shot.zoneId);
+    if (!frame) return shot.resolve(null);
+    const r = this.renderer;
+    const size = r.getSize(new THREE.Vector2());
+    const w = Math.min(400, size.x);
+    const h = Math.min(240, size.y);
+    if (w < 40 || h < 40) return shot.resolve(null);
+    const aspect = w / h;
+
+    // Frame most of the facade so the zone reads in place (which row, which column, the building around it): look at a
+    // point between the wall's middle and the zone, from 22 degrees off the facade normal and a little above.
+    const fov = 30;
+    const halfV = THREE.MathUtils.degToRad(fov / 2);
+    const halfH = Math.atan(Math.tan(halfV) * aspect);
+    const wallLength = frame.colW * 8;
+    const look = frame.center.clone().addScaledVector(frame.left, -frame.along * 0.45);
+    look.y = Math.max(look.y, frame.ground + frame.rowH * 1.6);
+    const dist = Math.max((wallLength * 0.98) / 2 / Math.tan(halfH), (frame.rowH * 4 * 1.9) / 2 / Math.tan(halfV));
+    const yaw = THREE.MathUtils.degToRad(22) * (frame.along >= 0 ? -1 : 1);
+    const dir = frame.out.clone().multiplyScalar(Math.cos(yaw)).addScaledVector(frame.left, Math.sin(yaw));
+    const cam = new THREE.PerspectiveCamera(fov, aspect, 0.5, 20000);
+    cam.position.copy(look).addScaledVector(dir, dist);
+    cam.position.y += dist * 0.24;
+    cam.lookAt(look);
+    cam.updateMatrixWorld();
+
+    // Shadows around the zone for this one render (the frame loop sets them back for the main view).
+    const sunDir = (this.sun.userData.dir as THREE.Vector3 | undefined) ?? new THREE.Vector3(0.3, 0.8, 0.4);
+    const sc = this.sun.shadow.camera;
+    sc.left = -90;
+    sc.right = 90;
+    sc.top = 90;
+    sc.bottom = -90;
+    sc.near = 10;
+    sc.far = 9000;
+    sc.updateProjectionMatrix();
+    this.sun.target.position.copy(look);
+    this.sun.position.copy(look).addScaledVector(sunDir, 4000);
+    this.sun.shadow.normalBias = 0.36;
+
+    // Only the building, its grid and the ground: the low-detail neighbours, palms, people and lights would stand in
+    // front of the facade.
+    const clutter: (THREE.Object3D | undefined)[] = [this.overlay!.attentionGroup, this.surveyWall?.group, this.escalationGroup];
+    for (const id of ["buildings", "palms", "visitors", "walls", "lanterns", "streetlights", "parking", "helipads"] as LayerId[])
+      clutter.push(...(this.groups.get(id) ?? []));
+    const hidden = clutter.filter((o): o is THREE.Object3D => !!o && o.visible);
+    hidden.forEach((o) => (o.visible = false));
+    const restore = this.overlay!.styleForShot(shot.zoneId, shot.color, new THREE.Vector2(w, h));
+    let url: string | null = null;
+    try {
+      // Draw into the bottom-left corner of the screen canvas and copy it out before this frame's own render paints
+      // over it (same task, so it never reaches the screen). Rendering to the screen keeps tone mapping and sRGB.
+      r.setRenderTarget(null);
+      r.setScissorTest(true);
+      r.setViewport(0, 0, w, h);
+      r.setScissor(0, 0, w, h);
+      r.render(this.scene, cam);
+      const buffer = r.getDrawingBufferSize(new THREE.Vector2());
+      const pr = r.getPixelRatio();
+      const out = document.createElement("canvas");
+      out.width = Math.round(w * pr);
+      out.height = Math.round(h * pr);
+      out.getContext("2d")!.drawImage(r.domElement, 0, buffer.y - out.height, out.width, out.height, 0, 0, out.width, out.height);
+      url = out.toDataURL("image/jpeg", 0.86);
+    } catch {
+      url = null;
+    } finally {
+      r.setScissorTest(false);
+      r.setViewport(0, 0, size.x, size.y);
+      restore();
+      hidden.forEach((o) => (o.visible = true));
+    }
+    if (url) this.shotCache.set(shot.key, url);
+    shot.resolve(url);
+  }
+
+  // ------------------------------------------------------------------------------------------------
   // Frame loop
 
   private resize() {
@@ -877,6 +973,9 @@ export class Twin {
     const t = this.clock.elapsedTime;
     this.stepFly(dt);
     this.controls.update();
+    // A zone picture for the chat (before the shadows are set for the main view, which overwrites the sun's frame).
+    const shot = this.focusModel && this.overlay ? this.shots.shift() : undefined;
+    if (shot) this.takeShot(shot);
 
     if (this.site) {
       // Keep the orbit point on the ground and inside the model area.
@@ -960,6 +1059,8 @@ export class Twin {
 
   dispose() {
     this.disposed = true;
+    clearZoneShotSource(this);
+    for (const s of this.shots.splice(0)) s.resolve(null);
     cancelAnimationFrame(this.raf);
     this.resizeObserver.disconnect();
     this.controls.dispose();

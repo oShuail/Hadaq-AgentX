@@ -1,7 +1,7 @@
 import { useT } from "../i18n";
 import VersionTag from "./VersionTag";
 
-// Top-left tower (owner: Omar): the Hadaq mark, the title and the four tabs.
+// Top-left tower (owner: Omar): the Hadaq mark, the title, the version and the tabs.
 export type Tab = "explore" | "twin" | "agent" | "activity" | "priority" | "simulation" | "approvals";
 
 export const TABS: { id: Tab; label: string; ar: string }[] = [
@@ -26,10 +26,8 @@ export default function BrandTower({ tab, onTab, badges = {} }: { tab: Tab; onTa
         <div className="hud-brand">
           <span className="ar" lang="ar">حَدَق</span>
           <div>
-            <strong>
-              HADAQ <VersionTag />
-            </strong>
-            <span>{t("At-Turaif digital twin", "التوأم الرقمي لحي الطريف")}</span>
+            <strong>{t("At-Turaif digital twin", "التوأم الرقمي لحي الطريف")}</strong>
+            <VersionTag />
           </div>
         </div>
         <div className="hud-tabs" role="tablist" aria-label={t("Panels", "اللوحات")}>

@@ -153,6 +153,53 @@ export interface ChatResponse {
   tool_calls: { name: string; args: Record<string, unknown> }[];
   needs_approval: boolean;
   unverified_numbers: string[];
+  // the findings the answer cites (det_*) as data, drawn as cards (optional, agents service since 2026-11-29)
+  damage?: ChatDamage | null;
+}
+
+export interface ChatDamageItem {
+  detection_id: string;
+  zone_id: string;
+  zone: string; // R1C4
+  row: number | null; // 1 = base
+  col: number | null; // 1 = left end
+  damage_type: string;
+  name_ar: string;
+  name_en: string;
+  priority: "low" | "medium" | "high";
+  severity: string | null;
+  severity_ar: string | null;
+  confidence: number | null;
+  crack_width_mm: number | null;
+  growing: boolean;
+  growth_pct: number | null;
+  needs_review: boolean;
+  alternatives_ar: string[];
+  alternatives_en: string[];
+  first_step_ar: string | null;
+  first_step_en: string | null;
+  step_ar: string;
+  step_en: string;
+  materials_ar: string[];
+  materials_en: string[];
+  tools_ar: string[];
+  tools_en: string[];
+  avoid_ar: string[];
+  avoid_en: string[];
+  fix_moisture_source_first: boolean;
+  test_on_small_area_first: boolean;
+  refer_to_engineer: boolean;
+  source: string;
+  source_label_ar: string;
+  source_label_en: string;
+}
+
+export interface ChatDamage {
+  photo_id: string | null;
+  provenance: string | null;
+  rows: number;
+  cols: number;
+  items: ChatDamageItem[];
 }
 
 export type LiveMessage =

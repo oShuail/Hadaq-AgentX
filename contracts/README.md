@@ -138,6 +138,8 @@ Base URL `http://localhost:8100`.
 | POST | `/agents/trigger` | `Event` | `{"accepted": true}`; the agent investigates in the background |
 | GET | `/health` | | `{"status": "ok", "llm": "<model or mock>"}` |
 
+`ChatResponse.damage` (optional, added 2026-11-29): when the answer cites damage findings (`det_*`), the same findings as data, in the order cited, each with its zone (`row`, `col`), type, priority, confidence and treatment table row (step, materials, tools, avoid, flags, source), plus `photo_id`, `provenance`, `rows`, `cols`. The web draws them as cards with a 3D view of the zone; `answer` stays the full text.
+
 ---
 
 ## v2: inspections (frozen 2026-11-28)

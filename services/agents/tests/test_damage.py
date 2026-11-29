@@ -279,3 +279,20 @@ def test_verifier_catches_an_invented_crack_width_in_an_llm_answer(api):
     response = _run_scripted(_damage_script(ids, f"The crack is 7.3 mm wide [{ids['crack']}]."), "Prepare the damage report")
     assert response.unverified_numbers == ["7.3"]
     assert "Verifier" in response.answer
+
+
+def test_chat_returns_the_cited_findings_as_cards(api, monkeypatch):
+    """The web draws the cited findings as cards: same order as the answer, zone row and column, treatment row."""
+    monkeypatch.setattr(server, "LLM", "mock")
+    ids = seed_wall(api)
+    response = server.chat(server.ChatRequest(message="وش أخطر تلف في الجدار؟ ووش علاجه والمواد والأدوات؟", building_id="B01"))
+    damage = response.damage
+    assert damage and damage["photo_id"] == ids["photo_id"] and (damage["rows"], damage["cols"]) == (4, 8)
+    cited = [e for e in response.evidence_ids if e.startswith("det_")]
+    shown = [i["detection_id"] for i in damage["items"]]
+    assert shown and all(d in cited for d in shown) and shown == sorted(shown, key=cited.index)
+    crack = next(i for i in damage["items"] if i["detection_id"] == ids["crack"])
+    assert (crack["row"], crack["col"], crack["zone"]) == (2, 5, "R2C5")
+    assert crack["materials_ar"] and crack["tools_ar"] and crack["step_ar"] and crack["growing"]
+    # an answer with no finding cited carries no cards
+    assert server.damage_cards("B01", ["rd_1"]) is None

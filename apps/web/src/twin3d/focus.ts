@@ -140,6 +140,81 @@ export class WallOverlay {
     return this.attention;
   }
 
+  /** Where one zone sits, for a camera that frames it: its centre (on the panel), the facade's out and left vectors
+   * in scene space, the zone size and how far it is along the wall from the middle (+ towards column 1). */
+  framing(zoneId: string) {
+    const mesh = this.zones.get(zoneId);
+    const m = zoneId.match(/R(\d+)C(\d+)$/);
+    if (!mesh || !m) return null;
+    const { rows, cols, height_m } = this.wall;
+    const colW = this.place.wallLength / cols;
+    return {
+      center: mesh.position.clone(),
+      out: new THREE.Vector3(this.place.out[0], 0, -this.place.out[1]),
+      left: new THREE.Vector3(this.place.left[0], 0, -this.place.left[1]),
+      colW,
+      rowH: height_m / rows,
+      along: this.place.wallLength / 2 - (Number(m[2]) - 0.5) * colW,
+      ground: this.place.ground,
+    };
+  }
+
+  /** Style the grid for a picture of one zone: the zone filled and outlined in `color`, the others as faint lines, so
+   * the picture shows which row and column it is. Returns the function that puts everything back. */
+  styleForShot(zoneId: string, color: string, resolution: THREE.Vector2): () => void {
+    const saved: (() => void)[] = [];
+    // a thick frame around the zone (plain lines are 1 px in WebGL)
+    const target = this.zones.get(zoneId);
+    if (target) {
+      target.updateMatrixWorld();
+      const g = target.geometry as THREE.PlaneGeometry;
+      const hw = g.parameters.width / 2 + 0.05;
+      const hh = g.parameters.height / 2 + 0.05;
+      const pts = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh], [-hw, -hh]].flatMap(([x, y]) =>
+        new THREE.Vector3(x, y, 0.05).applyMatrix4(target.matrixWorld).toArray(),
+      );
+      const geom = new LineGeometry();
+      geom.setPositions(pts);
+      const mat = new LineMaterial({ color: "#fff4e2", linewidth: 3, worldUnits: false, depthTest: false, transparent: true });
+      mat.resolution.copy(resolution);
+      const frame = new Line2(geom, mat);
+      frame.renderOrder = 13;
+      this.group.add(frame);
+      saved.push(() => {
+        this.group.remove(frame);
+        geom.dispose();
+        mat.dispose();
+      });
+    }
+    const wasVisible = this.group.visible;
+    this.group.visible = true;
+    saved.push(() => (this.group.visible = wasVisible));
+    for (const [id, mesh] of this.zones) {
+      const fill = mesh.material as THREE.MeshBasicMaterial;
+      const edge = this.outlines.get(id)!.material as THREE.LineBasicMaterial;
+      const before = { fc: fill.color.clone(), fo: fill.opacity, ec: edge.color.clone(), eo: edge.opacity, ro: mesh.renderOrder };
+      saved.push(() => {
+        fill.color.copy(before.fc);
+        fill.opacity = before.fo;
+        fill.depthTest = true;
+        edge.color.copy(before.ec);
+        edge.opacity = before.eo;
+        edge.depthTest = true;
+        mesh.renderOrder = before.ro;
+      });
+      const on = id === zoneId;
+      // drawn over the model: the AI model's facade does not sit exactly on the surveyed base line everywhere
+      fill.depthTest = false;
+      edge.depthTest = false;
+      mesh.renderOrder = on ? 12 : 11;
+      fill.color.set(on ? color : "#ffffff");
+      fill.opacity = on ? 0.72 : 0.05;
+      edge.color.set(on ? "#fff4e2" : "#fff4e2");
+      edge.opacity = on ? 1 : 0.4;
+    }
+    return () => saved.reverse().forEach((f) => f());
+  }
+
   setVisible(v: boolean) {
     this.group.visible = v;
   }

@@ -1,4 +1,5 @@
-// Top-right (owner: Omar): connection status, the "Simulated data" badge and the Layers button with its menu.
+// Top-right (owner: Omar): connection status, the language switch, the bell and the Layers button with its menu.
+// (Simulated readings are labelled where they show: the SIM tags on the reading cards and the photo cards.)
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { LangSwitch, useT } from "../i18n";
@@ -40,7 +41,6 @@ export default function LayersMenu({ connected, layers, setLayer, stats, extra }
           <i />
           {connected ? t("Live", "مباشر") : t("Offline", "غير متصل")}
         </span>
-        <span className="hud-chip sim">{t("Simulated data", "بيانات محاكاة")}</span>
         <LangSwitch />
         {extra}
       </div>

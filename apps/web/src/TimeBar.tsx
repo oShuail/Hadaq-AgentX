@@ -1,6 +1,7 @@
-// Bottom-centre clock (owner: Omar). The sun travels a half-circle arc (left = midnight, top = noon) that
-// drives the sun, lights and shadows; drag it, or use the keyboard on the time slider. A small pill above it picks
-// how the wall zones are coloured (Damage, Moisture, Risk). The simulation runs in the background only.
+// Bottom-centre clock (owner: Omar), kept small. The sun travels a half-circle arc (left = midnight, top = noon) that
+// drives the sun, lights and shadows; drag it, or use the keyboard on the time slider. While Qasr Salwa's wall grid is
+// on the map, a pill above it picks what the grid colours mean: Damage (the latest photo's findings by family),
+// Moisture (the 7-day forecast, with its card) or Risk (the risk score per zone). Elsewhere the pill is hidden.
 import { type Dispatch, type PointerEvent as ReactPointerEvent, type SetStateAction, useEffect, useRef } from "react";
 
 import { atMinutes, hhmm, isoDay, minutesOfDay, onDay } from "./clock";
@@ -18,6 +19,7 @@ interface Props {
   setSpeed: (s: number) => void;
   layer: WallLayer;
   setLayer: (l: WallLayer) => void;
+  showLayer: boolean; // the wall grid is on the map (Qasr Salwa or one of its zones is selected)
 }
 
 const TICK_MS = 100;
@@ -68,13 +70,16 @@ export default function TimeBar(p: Props) {
 
   return (
     <footer className="sunclock">
-      <div className="sim-pill layer-pill">
-        <span className="seg-pill" role="group" aria-label={t("Wall zone colours", "ألوان مناطق الجدار")}>
-          <button className={p.layer === "damage" ? "on" : ""} aria-pressed={p.layer === "damage"} onClick={() => p.setLayer("damage")}>{t("Damage", "التلف")}</button>
-          <button className={p.layer === "moisture" ? "on" : ""} aria-pressed={p.layer === "moisture"} onClick={() => p.setLayer("moisture")}>{t("Moisture", "الرطوبة")}</button>
-          <button className={p.layer === "risk" ? "on" : ""} aria-pressed={p.layer === "risk"} onClick={() => p.setLayer("risk")}>{t("Risk", "الخطورة")}</button>
-        </span>
-      </div>
+      {p.showLayer && (
+        <div className="sim-pill layer-pill">
+          <span className="pill-lbl">{t("Wall colours", "تلوين الجدار")}</span>
+          <span className="seg-pill" role="group" aria-label={t("Wall zone colours", "ألوان مناطق الجدار")}>
+            <button className={p.layer === "damage" ? "on" : ""} aria-pressed={p.layer === "damage"} onClick={() => p.setLayer("damage")} title={t("Damage found in the latest photo", "التلف في آخر صورة")}>{t("Damage", "التلف")}</button>
+            <button className={p.layer === "moisture" ? "on" : ""} aria-pressed={p.layer === "moisture"} onClick={() => p.setLayer("moisture")} title={t("Moisture over the next 7 days", "الرطوبة خلال الأيام السبعة القادمة")}>{t("Moisture", "الرطوبة")}</button>
+            <button className={p.layer === "risk" ? "on" : ""} aria-pressed={p.layer === "risk"} onClick={() => p.setLayer("risk")} title={t("Risk score per zone", "درجة الخطورة لكل منطقة")}>{t("Risk", "الخطورة")}</button>
+          </span>
+        </div>
+      )}
 
       <div className="sun-dome">
         <svg
@@ -102,13 +107,16 @@ export default function TimeBar(p: Props) {
             </linearGradient>
           </defs>
           <path d={`M${CX - RX} ${CY} A${RX} ${RY} 0 0 1 ${CX + RX} ${CY}`} fill="none" stroke="url(#sun-sky)" strokeWidth="5" strokeLinecap="round" />
+          {/* noon is the top of the arc: a tick only, the time readout sits under it */}
           {[6, 12, 18].map((h) => {
             const q = arcPoint(h * 60);
             const inner = { x: CX + (q.x - CX) * 0.9, y: CY + (q.y - CY) * 0.9 };
             return (
               <g key={h}>
                 <line x1={q.x} y1={q.y} x2={inner.x} y2={inner.y} stroke="#E3D2B8" strokeWidth="1.2" />
-                <text x={CX + (q.x - CX) * 0.8} y={CY + (q.y - CY) * 0.8 + 4} textAnchor="middle" className="tick">{`${String(h).padStart(2, "0")}:00`}</text>
+                {h !== 12 && (
+                  <text x={CX + (q.x - CX) * 0.78} y={CY + (q.y - CY) * 0.78 + 5} textAnchor="middle" className="tick">{`${String(h).padStart(2, "0")}:00`}</text>
+                )}
               </g>
             );
           })}
@@ -118,7 +126,7 @@ export default function TimeBar(p: Props) {
         <div className="sun-read">
           <strong>{hhmm(time)}</strong>
           <span>
-            {t("Riyadh", "الرياض")} · {t("Sun", "الشمس")} {sun.altitude.toFixed(1)}° · {ar ? PHASE_AR[dayPhase(sun.altitude, rising)] ?? dayPhase(sun.altitude, rising) : dayPhase(sun.altitude, rising)}
+            {ar ? PHASE_AR[dayPhase(sun.altitude, rising)] ?? dayPhase(sun.altitude, rising) : dayPhase(sun.altitude, rising)} · <bdi dir="ltr">{sun.altitude.toFixed(0)}°</bdi>
           </span>
         </div>
         <label className="sr-only">
@@ -130,13 +138,15 @@ export default function TimeBar(p: Props) {
             {playing ? <PauseIcon /> : <PlayIcon />}
           </button>
           <input className="date" type="date" value={isoDay(time)} onChange={(e) => setTime((t) => onDay(t, e.target.value))} aria-label={t("Date", "التاريخ")} />
-          <span className="speeds" role="group" aria-label={t("Clock speed", "سرعة الساعة")}>
-            {SPEEDS.map((s) => (
-              <button key={s} className={speed === s ? "on" : ""} aria-pressed={speed === s} onClick={() => p.setSpeed(s)}>
-                {s === 30 ? t("30 min/s", "30 د/ث") : s}
-              </button>
-            ))}
-          </span>
+          <button
+            className="speed"
+            onClick={() => p.setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])}
+            title={t("Clock speed (simulated minutes per second)", "سرعة الساعة (دقائق لكل ثانية)")}
+            aria-label={t(`Clock speed ${speed} min/s`, `سرعة الساعة ${speed} د/ث`)}
+            dir="ltr"
+          >
+            ×{speed}
+          </button>
           <button className="now" onClick={() => setTime(new Date())}>{t("Now", "الآن")}</button>
         </div>
       </div>

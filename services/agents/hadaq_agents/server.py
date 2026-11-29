@@ -464,14 +464,82 @@ def health() -> dict:
     return {"status": "ok", "llm": LLM, "llm_ready": _llm_ready(), "effort": None if LLM == "mock" else LLM_EFFORT}
 
 
+def damage_cards(building_id: str, evidence_ids: list[str]) -> dict | None:
+    """The findings an answer cites (det_* ids), in the order it cites them, with their treatment table row: what the
+    web draws as one card per finding. None when the answer cites no finding or the API cannot be read."""
+    cited = [e for e in evidence_ids if e.startswith("det_")]
+    if not cited:
+        return None
+    try:
+        found = T.collect_findings(building_id)
+        rows, cols = T._wall_shape(building_id)
+    except Exception:  # noqa: BLE001 - the cards are extra; the answer text still has everything
+        log.warning("Could not build damage cards for %s", building_id, exc_info=True)
+        return None
+    by_id = {f["detection_id"]: f for f in found.get("findings", [])}
+    items = []
+    for det in cited:
+        f = by_id.get(det)
+        if not f or not f.get("damage_type"):
+            continue
+        t = KB.treatment(f["damage_type"], f.get("severity") if f["damage_type"] == "crack" else None)
+        position = KB.zone_position(f["zone_id"]) or (None, None)
+        severity = f.get("severity")
+        types = KB.types()
+        items.append({
+            "detection_id": det,
+            "zone_id": f["zone_id"],
+            "zone": _short_zone(f["zone_id"]),
+            "row": position[0],
+            "col": position[1],
+            "damage_type": f["damage_type"],
+            "name_ar": t["name_ar"],
+            "name_en": t["name_en"],
+            "priority": f["priority"],
+            "severity": severity,
+            "severity_ar": KB.SEVERITY_AR.get(severity or "", None),
+            "confidence": f.get("confidence"),
+            "crack_width_mm": f.get("crack_width_mm"),
+            "growing": bool(f.get("growing")),
+            "growth_pct": f.get("growth_pct"),
+            "needs_review": bool(f.get("needs_review")),
+            "alternatives_ar": [types[a]["name_ar"] for a in f.get("alternatives") or [] if a in types],
+            "alternatives_en": [types[a]["name_en"] for a in f.get("alternatives") or [] if a in types],
+            "first_step_ar": t.get("first_step_ar"),
+            "first_step_en": t.get("first_step_en"),
+            "step_ar": KB.step(t, "ar"),
+            "step_en": KB.step(t, "en"),
+            "materials_ar": t["materials_ar"],
+            "materials_en": t["materials_en"],
+            "tools_ar": t["tools_ar"],
+            "tools_en": t["tools_en"],
+            "avoid_ar": t.get("avoid_ar", []),
+            "avoid_en": t.get("avoid_en", []),
+            "fix_moisture_source_first": t["fix_moisture_source_first"],
+            "test_on_small_area_first": t["test_on_small_area_first"],
+            "refer_to_engineer": bool(f.get("active")) or severity == "structural" or t["refer_to_engineer"],
+            "source": t["source"],
+            "source_label_ar": t["source_label_ar"],
+            "source_label_en": t["source_label_en"],
+        })
+    if not items:
+        return None
+    first = by_id[items[0]["detection_id"]]
+    return {"photo_id": found.get("photo_id"), "provenance": first.get("provenance"), "rows": rows, "cols": cols,
+            "items": items}
+
+
 @app.post("/agents/chat")
 def chat(request: ChatRequest) -> ChatResponse:
     if LLM == "mock":
-        return run_mock(request.message, request.building_id)
-    try:
-        return run_llm(request.message, request.building_id, request.session_id)
-    except Exception as exc:  # noqa: BLE001 - any LLM failure falls back to the labelled fixed plan
-        return _llm_unavailable(exc, request.message, request.building_id)
+        response = run_mock(request.message, request.building_id)
+    else:
+        try:
+            response = run_llm(request.message, request.building_id, request.session_id)
+        except Exception as exc:  # noqa: BLE001 - any LLM failure falls back to the labelled fixed plan
+            response = _llm_unavailable(exc, request.message, request.building_id)
+    response.damage = damage_cards(request.building_id, response.evidence_ids)
+    return response
 
 
 def _track(event_type: str) -> str:

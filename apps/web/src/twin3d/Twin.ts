@@ -397,7 +397,7 @@ export class Twin {
         subAr: "مسح ثلاثي الأبعاد حقيقي: افتح صفحته",
         kind: "focus",
         // higher than Qasr Salwa's card (the two buildings are close): from afar the cards stack instead of overlapping
-        position: new THREE.Vector3(cx, site.ground(cx, cy) + 70, -cy),
+        position: new THREE.Vector3(cx, site.ground(cx, cy) + 100, -cy),
         priority: 10,
         onClick: () => this.cb.onSelect({ kind: "building", osmId: null, name: twin.name, isFocus: false, twinId: twin.id }),
       });

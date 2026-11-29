@@ -21,6 +21,7 @@ import { useSitePriority } from "./state/useSitePriority";
 import TimeBar from "./TimeBar";
 import ForecastCard from "./hud/ForecastCard";
 import SimulationPanel from "./hud/SimulationPanel";
+import WeatherFx from "./hud/WeatherFx";
 import ApprovalsPanel from "./hud/ApprovalsPanel";
 import NotificationBell, { NotificationToast } from "./hud/NotificationBell";
 import { useApprovals } from "./state/useApprovals";
@@ -158,20 +159,20 @@ export default function App() {
     return Object.fromEntries(Object.keys(run.zones).map((zone) => [zone, moistureColor(at(zone))]));
   }, [layer, live.risk, live.damageReport, sim, forecast.baseline, forecastHour, simActive, disaster.result, disaster.hour, disaster.info]);
 
-  // boxes on the zones the run puts above critical (the six worst)
+  // boxes on the three worst zones of the run (more labels pile up on a small wall)
   const simAttention = useMemo(
     () =>
       simActive
         ? disaster.ranked
             .filter((z) => z.level !== "ok")
-            .slice(0, 6)
+            .slice(0, 3)
             .map((z) => ({
               zoneId: z.zoneId,
               level: z.level === "critical" ? ("critical" as const) : ("high" as const),
               reasons: [
                 z.level === "critical"
-                  ? t(`${z.hoursAbove} h above critical`, `${z.hoursAbove} س فوق الحرج`)
-                  : t("touches critical", "يلامس الحرج"),
+                  ? t(`${z.hoursAbove} h`, `${z.hoursAbove} س`)
+                  : t("near the limit", "قريبة من الحد"),
               ],
             }))
         : [],
@@ -200,11 +201,11 @@ export default function App() {
     setFly((f) => ({ target, nonce: f.nonce + 1 }));
   };
 
-  // a finished disaster run flies to Qasr Salwa so its wall is in view
+  // a disaster run flies to Qasr Salwa as it starts, so the wall is in view while the weather plays over it
   useEffect(() => {
-    if (tab === "simulation" && disaster.status === "done") go("focus");
+    if (tab === "simulation" && disaster.status === "running") go("focus");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [disaster.result]);
+  }, [disaster.status]);
 
   // a building from the Priority list: the focus building has its own view, the other twins are flown to by footprint
   const flyToBuilding = (buildingId: string) => {
@@ -261,6 +262,12 @@ export default function App() {
           onSelect={select}
           onStats={setStats}
           onCoordinate={(lon, lat, h) => setCoordinate(`lon ${lon.toFixed(6)}, lat ${lat.toFixed(6)}, height ${h.toFixed(1)} m`)}
+        />
+
+        {/* the run's weather over the whole screen (lighter once the result is up, so the wall colours read) */}
+        <WeatherFx
+          hazard={tab === "simulation" ? (disaster.live?.hazard ?? null) : null}
+          strength={disaster.live ? disaster.live.strength * (disaster.status === "done" ? 0.55 : 1) : 0}
         />
 
         <BrandTower

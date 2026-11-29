@@ -2,14 +2,17 @@
 // the wall. Then the three hazards (rain, sand storm, heat) at a chosen strength, and a box to type any other event in
 // Arabic or English. The wall on the map takes the run's colours (boxes on the critical zones) while this tab is open;
 // the play bar moves through the hours. Running a simulation needs no approval; acting on it does (Approvals tab).
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 
 import { useT } from "../i18n";
 import { zoneWords } from "../names";
-import { type Hazard, HAZARD_NAMES, INTENSITY_NAMES, type Intensity, LOAD_NAMES, PRESETS, describe, loadColor, parseRequest } from "../sim/hazards";
+import { type Hazard, HAZARD_NAMES, INTENSITY_NAMES, type Intensity, PRESETS, describe, loadColor, parseRequest } from "../sim/hazards";
 import { SKY_NAMES, type Sky, type WeatherDay, skyOf } from "../sim/weather";
-import { type DisasterSim, type ZoneLevel } from "../state/useDisasterSim";
+import { type DisasterSim, STAGES, type ZoneLevel } from "../state/useDisasterSim";
 import { moistureColor } from "../twin/colors";
+import registry from "../../../../contracts/building_b01.json";
+
+const WALL = registry.walls[0];
 
 const short = (zone: string) => zone.split("-").pop() ?? zone;
 
@@ -31,10 +34,15 @@ interface Props {
   onZone: (zoneId: string) => void;
 }
 
-export default function SimulationPanel({ sim, selectedZone, onZone }: Props) {
-  const i18n = useT();
-  const { t, ar, date } = i18n;
-  const { result, drained, ranked, status, info } = sim;
+export default function SimulationPanel(props: Props) {
+  const { status } = props.sim;
+  if (status === "running" || status === "done") return <RunView {...props} />;
+  return <SetupView {...props} />;
+}
+
+function SetupView({ sim }: Props) {
+  const { t, ar, date } = useT();
+  const { status } = sim;
   const [text, setText] = useState("");
   const [understood, setUnderstood] = useState<string | null>(null);
   const [notUnderstood, setNotUnderstood] = useState(false);
@@ -51,17 +59,6 @@ export default function SimulationPanel({ sim, selectedZone, onZone }: Props) {
     setNotUnderstood(false);
     setUnderstood(ar ? parsed.understoodAr : parsed.understoodEn);
     sim.runSpec(parsed.spec);
-  };
-
-  const hz = info?.hazard ?? "rain";
-  const loadName = t(...LOAD_NAMES[hz]);
-  const critical = ranked.filter((z) => z.level === "critical");
-  const warning = ranked.filter((z) => z.level === "warning");
-  const hours = result?.times.length ?? 0;
-  const saved = drained ? ranked.reduce((acc, z) => acc + Math.max(0, z.hoursAbove - (z.drainedHoursAbove ?? 0)), 0) : 0;
-  const atHour = (h: number) => {
-    const at = result?.times[h];
-    return at ? date(at, { weekday: "short", hour: "2-digit", minute: "2-digit" }) : `+${h}`;
   };
 
   return (
@@ -177,97 +174,248 @@ export default function SimulationPanel({ sim, selectedZone, onZone }: Props) {
       </form>
 
       {status === "failed" && <p className="err">{sim.error ?? t("The simulation failed.", "فشلت المحاكاة.")}</p>}
+    </div>
+  );
+}
 
-      {status === "done" && result && info && (
-        <section className="sim-result">
-          <div className="sim-result-head">
-            <HazardIcon hazard={hz} />
-            <div>
-              <b>{t(info.titleEn, info.titleAr)}</b>
-              {info.fromForecast && <span className="muted small"> · {t(`main risk: ${HAZARD_NAMES[hz][0].toLowerCase()}`, `الخطر الأكبر: ${HAZARD_NAMES[hz][1]}`)}</span>}
+// ------------------------------------------------------------------------------------------------ the run view
+
+const ROW_NAMES: Record<number, [string, string]> = {
+  1: ["the base", "القاعدة"],
+  2: ["the lower part", "الجزء السفلي"],
+  3: ["the upper part", "الجزء العلوي"],
+  4: ["the top (parapet)", "أعلى الجدار"],
+};
+
+const WHAT_IT_DOES: Record<Hazard, [string, string]> = {
+  rain: ["water soaks the mud and weakens it", "الماء يتشرّبه الطين فيضعف"],
+  sand: ["blown sand wears the surface away", "الرمل يحتّ سطح الجدار"],
+  heat: ["sun and heat open the cracks", "الشمس والحرارة توسّع الشقوق"],
+};
+
+const arHours = (h: number) => (h === 1 ? "ساعة" : h === 2 ? "ساعتين" : h <= 10 ? `${h} ساعات` : `${h} ساعة`);
+const rc = (zone: string) => {
+  const m = zone.match(/R(\d+)C(\d+)$/);
+  return m ? { r: Number(m[1]), c: Number(m[2]) } : { r: 0, c: 0 };
+};
+
+function RunView({ sim, selectedZone, onZone }: Props) {
+  const { t, ar, date } = useT();
+  const { result, drained, ranked, status, info, live } = sim;
+  const [all, setAll] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const hours = result?.times.length ?? 0;
+
+  // the run plays once by itself when it finishes, then settles on each zone's peak
+  useEffect(() => {
+    if (status === "done" && result) setPlaying(true);
+    setAll(false);
+  }, [status, result]);
+  useEffect(() => {
+    if (!playing || !hours) return;
+    const step = Math.max(1, Math.round(hours / 120));
+    let h = 0;
+    sim.setHour(0);
+    const id = window.setInterval(() => {
+      h += step;
+      if (h >= hours) {
+        window.clearInterval(id);
+        setPlaying(false);
+        sim.setHour(null);
+      } else sim.setHour(h);
+    }, 50);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, hours]);
+
+  const hz = info?.hazard ?? live?.hazard ?? "rain";
+  const loadingIcon = live?.fromForecast ? null : hz;
+
+  if (status === "running" || !result || !info) {
+    const total = (WALL.rows ?? 4) * (WALL.cols ?? 8);
+    const steps: [string, string][] = [
+      live?.fromForecast ? ["Fetching next week's weather", "جلب توقعات الطقس للأسبوع"] : [`Setting up the ${HAZARD_NAMES[hz][0].toLowerCase()}`, `تجهيز سيناريو ${HAZARD_NAMES[hz][1]}`],
+      [`Running the model on ${total} wall zones`, `تشغيل النموذج على ${total} منطقة من الجدار`],
+      ["Ranking the zones by risk", "ترتيب المناطق حسب الخطر"],
+    ];
+    return (
+      <div className="simpanel">
+        <section className={`sim-load ${hz}`} aria-live="polite">
+          <div className="sim-load-icon">{loadingIcon ? <HazardIcon hazard={loadingIcon} /> : <SkyIcon sky="cloud" />}</div>
+          <b>
+            {live?.fromForecast
+              ? t("Simulating next week's weather", "جاري محاكاة طقس الأسبوع القادم")
+              : t(`Simulating: ${HAZARD_NAMES[hz][0]}`, `جاري محاكاة: ${HAZARD_NAMES[hz][1]}`)}
+          </b>
+          <div className="sim-bar">
+            <i style={{ width: `${((sim.stage + 1) / STAGES) * 100}%` }} />
+          </div>
+          <ol className="sim-steps">
+            {steps.map((x, i) => (
+              <li key={x[0]} className={i < sim.stage ? "done" : i === sim.stage ? "now" : ""}>
+                <span className="dot" aria-hidden="true">
+                  {i < sim.stage ? "✓" : ""}
+                </span>
+                {t(...x)}
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+    );
+  }
+
+  const critical = ranked.filter((z) => z.level === "critical");
+  const warning = ranked.filter((z) => z.level === "warning");
+  const safe = ranked.length - critical.length - warning.length;
+  const atRisk = critical.length + warning.length;
+  // what fixing the drainage buys: the total time zones spend past the limit, before and after
+  const riskHours = ranked.reduce((acc, z) => acc + z.hoursAbove, 0);
+  const fixedHours = drained ? ranked.reduce((acc, z) => acc + (z.drainedHoursAbove ?? 0), 0) : null;
+  const cut = fixedHours !== null && riskHours > 0 ? Math.round((1 - fixedHours / riskHours) * 100) : 0;
+  const level = new Map(ranked.map((z) => [z.zoneId, z.level]));
+  const cells = Object.keys(result.zones).map((id) => ({ id, ...rc(id) }));
+  const rows = Math.max(...cells.map((x) => x.r));
+  const cols = Math.max(...cells.map((x) => x.c));
+  const valueAt = (zone: string) => (sim.hour === null ? (result.summary[zone]?.peak_moisture ?? 0) : (result.zones[zone]?.[sim.hour] ?? 0));
+
+  // which part of the wall takes it worst: the row with the most zones in trouble
+  const byRow = new Map<number, number>();
+  for (const z of [...critical, ...warning]) byRow.set(rc(z.zoneId).r, (byRow.get(rc(z.zoneId).r) ?? 0) + (z.level === "critical" ? 2 : 1));
+  const worstRow = [...byRow.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const worst = ranked[0];
+  const sentence = critical.length
+    ? ar
+      ? `أكثر جزء يتضرر: ${ROW_NAMES[worstRow]?.[1] ?? "الجدار"}. أسوأ منطقة ${short(worst.zoneId)} تبقى فوق الحد ${arHours(worst.hoursAbove)}.`
+      : `Worst hit: ${ROW_NAMES[worstRow]?.[0] ?? "the wall"}. The worst zone, ${short(worst.zoneId)}, stays past the limit for ${worst.hoursAbove} h.`
+    : warning.length
+      ? t(`No zone goes critical; ${warning.length} come close to the limit.`, `ما فيه منطقة حرجة، لكن ${warning.length} تقترب من الحد.`)
+      : t("The wall comes through this safely.", "الجدار يتحمّل هذي الحالة بأمان.");
+
+  const when =
+    sim.hour === null
+      ? t("Showing the peak", "يعرض الذروة")
+      : date(result.times[sim.hour], { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  const list = (all ? [...critical, ...warning] : [...critical, ...warning].slice(0, 3));
+
+  return (
+    <div className="simpanel">
+      <button className="sim-back" onClick={sim.reset}>
+        <span aria-hidden="true">{ar ? "→" : "←"}</span> {t("New simulation", "محاكاة جديدة")}
+      </button>
+
+      <section className={`sim-res ${hz}`}>
+        <div className="sim-res-head">
+          <HazardIcon hazard={hz} />
+          <div>
+            <b>{info.fromForecast ? t("Next week's weather", "طقس الأسبوع القادم") : t(...HAZARD_NAMES[hz])}</b>
+            <small>{info.fromForecast ? (atRisk === 0 ? t("A calm week for the wall", "أسبوع هادئ على الجدار") : t(`Biggest risk: ${HAZARD_NAMES[hz][0].toLowerCase()}`, `الخطر الأكبر: ${HAZARD_NAMES[hz][1]}`)) : t(info.titleEn, info.titleAr).split(ar ? "، " : ", ").slice(1).join(ar ? "، " : ", ")}</small>
+          </div>
+        </div>
+
+        <div className="sim-big">
+          <div className={`sim-num ${critical.length ? "bad" : warning.length ? "warn" : "good"}`}>
+            <b dir="ltr">
+              {atRisk}
+              <small>/{ranked.length}</small>
+            </b>
+            <span>{t("zones at risk", "منطقة في خطر")}</span>
+          </div>
+          <div className="sim-wall" dir="ltr" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }} aria-label={t("The wall, zone by zone", "الجدار منطقة منطقة")}>
+            {Array.from({ length: rows }, (_, i) => rows - i).flatMap((r) =>
+              Array.from({ length: cols }, (_, j) => j + 1).map((c) => {
+                const id = cells.find((x) => x.r === r && x.c === c)?.id;
+                if (!id) return <i key={`${r}-${c}`} />;
+                const lv = level.get(id) ?? "ok";
+                return (
+                  <button
+                    key={id}
+                    className={`${lv}${selectedZone === id ? " on" : ""}`}
+                    style={{ background: loadColor(hz, valueAt(id), moistureColor) }}
+                    title={`${short(id)} · ${zoneWords(id, ar)}`}
+                    onClick={() => onZone(id)}
+                  />
+                );
+              }),
+            )}
+            <span className="sim-wall-cap">{t("top", "أعلى")}</span>
+            <span className="sim-wall-base">{t("base", "القاعدة")}</span>
+          </div>
+        </div>
+
+        <p className="sim-say">{sentence}</p>
+        {atRisk > 0 && <p className="sim-why">{t(...WHAT_IT_DOES[hz])}</p>}
+
+        <div className="sim-legend">
+          <span><i style={{ background: LEVEL.critical.color }} />{t("critical", "حرجة")} <b>{critical.length}</b></span>
+          <span><i style={{ background: LEVEL.warning.color }} />{t("near the limit", "قريبة من الحد")} <b>{warning.length}</b></span>
+          <span><i style={{ background: LEVEL.ok.color }} />{t("safe", "آمنة")} <b>{safe}</b></span>
+        </div>
+
+        {fixedHours !== null && riskHours > 0 && (
+          <div className="sim-fix">
+            <div className="sim-fix-title">
+              {t("If we fix the drainage", "لو أصلحنا التصريف")}
+              {cut > 0 && <b dir="ltr">−{cut}%</b>}
             </div>
+            <div className="sim-fix-row">
+              <span>{t("as it is", "الوضع الحالي")}</span>
+              <div className="sim-fix-bar"><i className="bad" style={{ width: "100%" }} /></div>
+            </div>
+            <div className="sim-fix-row">
+              <span>{t("fixed", "بعد الإصلاح")}</span>
+              <div className="sim-fix-bar"><i className="good" style={{ width: `${(fixedHours / riskHours) * 100}%` }} /></div>
+            </div>
+            <small>
+              {cut > 0
+                ? t(`The wall spends ${cut}% less time past the limit.`, `الجدار يقضي وقت أقل بـ ${cut}% فوق الحد.`)
+                : t("No change for this event.", "ما يفرق في هذي الحالة.")}
+            </small>
           </div>
+        )}
 
-          <div className="sim-verdict">
-            {critical.length ? (
-              <p>
-                <b>
-                  {t(
-                    `${critical.length} of ${ranked.length} zones go past the critical limit (${loadName})`,
-                    `${critical.length} من ${ranked.length} منطقة تتجاوز الحد الحرج (${loadName})`,
-                  )}
-                </b>
-                {" · "}
-                {t(`worst ${short(critical[0].zoneId)}: ${critical[0].hoursAbove} h`, `أسوأها ${short(critical[0].zoneId)}: ${critical[0].hoursAbove} ساعة`)}
-                {warning.length > 0 && <> · {t(`${warning.length} more touch it`, `و${warning.length} تلامسه`)}</>}
-              </p>
-            ) : warning.length ? (
-              <p>
-                <b>{t(`No zone stays critical; ${warning.length} touch the limit.`, `لا توجد منطقة حرجة؛ ${warning.length} تلامس الحد.`)}</b>
-              </p>
+        <div className="sim-play">
+          <button className="sim-playbtn" onClick={() => setPlaying((p) => !p)} aria-label={playing ? t("Pause", "إيقاف") : t("Play the event", "شغّل الحدث")}>
+            {playing ? (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
             ) : (
-              <p>
-                <b>{t("The wall stays safe in this run.", "الجدار يبقى آمن في هذا التشغيل.")}</b>
-              </p>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z" /></svg>
             )}
-            {drained && (
-              <p className="muted">
-                {saved > 0
-                  ? t(`Fixing the drainage removes ${saved} zone-hours above critical.`, `إصلاح التصريف يزيل ${saved} ساعة-منطقة فوق الحد الحرج.`)
-                  : t("Fixing the drainage does not change this run.", "إصلاح التصريف ما يغير هذا التشغيل.")}
-              </p>
-            )}
-          </div>
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={Math.max(0, hours - 1)}
+            value={sim.hour ?? hours - 1}
+            onChange={(e) => {
+              setPlaying(false);
+              sim.setHour(Number(e.target.value));
+            }}
+            aria-label={t("Hour of the event", "ساعة الحدث")}
+          />
+          <span className="when">{when}</span>
+        </div>
 
-          <div className="play">
-            <input
-              type="range"
-              min={0}
-              max={Math.max(0, hours - 1)}
-              value={sim.hour ?? 0}
-              onChange={(e) => sim.setHour(Number(e.target.value))}
-              aria-label={t("Hour of the run", "ساعة التشغيل")}
-            />
-            <span className="when">{sim.hour === null ? t("peak of each zone", "ذروة كل منطقة") : atHour(sim.hour)}</span>
-            {sim.hour !== null && (
-              <button className="link" onClick={() => sim.setHour(null)}>
-                {t("peak", "الذروة")}
+        {list.length > 0 && (
+          <>
+            <div className="sim-top-title">{all ? t("All zones at risk", "كل المناطق في خطر") : t("Check first", "افحص أولاً")}</div>
+            <div className="sim-chips">
+              {list.map((z) => (
+                <button key={z.zoneId} className={`sim-chip ${z.level}${selectedZone === z.zoneId ? " on" : ""}`} onClick={() => onZone(z.zoneId)} title={zoneWords(z.zoneId, ar)}>
+                  <i style={{ background: LEVEL[z.level].color }} />
+                  <b dir="ltr">{short(z.zoneId)}</b>
+                  <span>{z.hoursAbove > 0 ? t(`${z.hoursAbove} h`, `${z.hoursAbove} س`) : t("close", "قريبة")}</span>
+                </button>
+              ))}
+            </div>
+            {atRisk > 3 && (
+              <button className="linkish sim-all" onClick={() => setAll((a) => !a)}>
+                {all ? t("Show less", "عرض أقل") : t(`Show all ${atRisk}`, `عرض الكل (${atRisk})`)}
               </button>
             )}
-          </div>
-
-          <h3>{t("Zones that need attention", "المناطق التي تحتاج اهتمام")}</h3>
-          <ol className="sim-zones">
-            {ranked.slice(0, 8).map((z) => {
-              const value = sim.hour === null ? z.peak : (result.zones[z.zoneId]?.[sim.hour] ?? 0);
-              return (
-                <li key={z.zoneId}>
-                  <button className={selectedZone === z.zoneId ? "on" : ""} onClick={() => onZone(z.zoneId)} title={zoneWords(z.zoneId, ar)}>
-                    <i className="sw" style={{ background: loadColor(hz, value, moistureColor) }} />
-                    <span className="z" dir="ltr">{short(z.zoneId)}</span>
-                    <span className="lvl" style={{ color: LEVEL[z.level].color }}>
-                      {t(LEVEL[z.level].en, LEVEL[z.level].ar)}
-                    </span>
-                    <span className="nums">
-                      {z.hoursAbove > 0 ? t(`${z.hoursAbove} h above`, `${z.hoursAbove} س فوق الحد`) : t("close to the limit", "قريبة من الحد")}
-                      {z.firstCritical !== null && <> · {t("from", "من")} {atHour(z.firstCritical)}</>}
-                      {z.drainedHoursAbove !== undefined && z.drainedHoursAbove !== z.hoursAbove && (
-                        <> · {t(`drained ${z.drainedHoursAbove} h`, `مع التصريف ${z.drainedHoursAbove} س`)}</>
-                      )}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-          <p className="muted small">
-            {t(
-              "Click a zone to see it on the wall. Acting on a result (a field check, temporary protection, fixing the drainage) goes to the Approvals tab.",
-              "اضغط على منطقة لتشوفها على الجدار. أي إجراء بناءً على النتيجة (فحص ميداني، حماية مؤقتة، إصلاح التصريف) يروح لتبويب الموافقات.",
-            )}
-          </p>
-        </section>
-      )}
+          </>
+        )}
+      </section>
     </div>
   );
 }

@@ -73,6 +73,27 @@ export interface RunInfo {
   titleEn: string;
   titleAr: string;
   fromForecast: boolean;
+  strength: number; // 0..1, how hard the event hits (drives the weather on screen)
+}
+
+/** The weather drawn over the map: set when a run starts, kept while its result is on screen. */
+export interface LiveWeather {
+  hazard: Hazard | null; // null: a calm sky (nothing drawn)
+  strength: number;
+  fromForecast: boolean;
+}
+
+/** The steps a run walks through (shown one by one while it runs). */
+export const STAGES = 3;
+const STAGE_MS = [900, 1500, 800];
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const clamp01 = (x: number) => Math.max(0.2, Math.min(1, x));
+
+/** How hard an event hits, 0..1: rain by its peak, sand by its wind, heat by its highs. */
+export function strengthOf(spec: HazardSpec): number {
+  if (spec.hazard === "rain") return clamp01((spec.peakRain ?? 10) / 45);
+  if (spec.hazard === "sand") return clamp01(((spec.windMs ?? 12) - 8) / 14);
+  return clamp01(((spec.maxTemp ?? 44) - 40) / 10);
 }
 
 export interface DisasterSim {
@@ -85,6 +106,9 @@ export interface DisasterSim {
   compare: boolean;
   setCompare: (on: boolean) => void;
   status: "idle" | "running" | "done" | "failed";
+  stage: number; // 0..STAGES-1 while running
+  live: LiveWeather | null;
+  reset: () => void;
   result: SimulationResult | null;
   drained: SimulationResult | null;
   ranked: ZoneOutcome[];
@@ -114,6 +138,8 @@ export function useDisasterSim(damaged: DamagedZones = {}): DisasterSim {
   const [info, setInfo] = useState<RunInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [hour, setHour] = useState<number | null>(null);
+  const [stage, setStage] = useState(0);
+  const [live, setLive] = useState<LiveWeather | null>(null);
   const busy = useRef(false);
   const damagedRef = useRef(damaged);
   damagedRef.current = damaged;
@@ -134,6 +160,18 @@ export function useDisasterSim(damaged: DamagedZones = {}): DisasterSim {
     facingDeg: WALL.azimuth_deg,
     damaged: damagedRef.current,
   });
+
+  /** A run is never instant: it walks through its steps while the work runs alongside, so it reads as real work. */
+  const pace = async <T,>(work: Promise<T>): Promise<T> => {
+    work.catch(() => undefined);
+    setStage(0);
+    await wait(STAGE_MS[0]);
+    setStage(1);
+    const [v] = await Promise.all([work, wait(STAGE_MS[1])]);
+    setStage(2);
+    await wait(STAGE_MS[2]);
+    return v;
+  };
 
   const finish = (a: SimulationResult, b: SimulationResult | null, i: RunInfo) => {
     setResult(a);
@@ -166,17 +204,20 @@ export function useDisasterSim(damaged: DamagedZones = {}): DisasterSim {
       setStatus("running");
       setError(null);
       setHour(null);
+      const strength = strengthOf(spec);
+      setLive({ hazard: spec.hazard, strength, fromForecast });
       try {
-        const i: RunInfo = { hazard: spec.hazard, titleEn: describe(spec, false), titleAr: describe(spec, true), fromForecast };
-        if (spec.hazard === "rain") {
-          const [a, b] = await runRain(spec, compare);
-          finish(a, b, i);
-        } else {
-          finish(runHazard(spec.hazard, seriesFor(spec), wall(), { label: i.titleAr }), null, i);
-        }
+        const i: RunInfo = { hazard: spec.hazard, titleEn: describe(spec, false), titleAr: describe(spec, true), fromForecast, strength };
+        const work =
+          spec.hazard === "rain"
+            ? runRain(spec, compare)
+            : Promise.resolve([runHazard(spec.hazard, seriesFor(spec), wall(), { label: i.titleAr }), null] as const);
+        const [a, b] = await pace(work);
+        finish(a, b, i);
       } catch (e) {
         setError(friendlyError(e));
         setStatus("failed");
+        setLive(null);
       } finally {
         busy.current = false;
       }
@@ -199,10 +240,19 @@ export function useDisasterSim(damaged: DamagedZones = {}): DisasterSim {
       const score = (r: SimulationResult) => Object.values(r.summary).reduce((acc, s) => acc + s.hours_above_threshold + s.peak_moisture, 0);
       const worst = runs.reduce((best, x) => (score(x.r) > score(best.r) ? x : best));
       const drainedRun = worst.h === "rain" && compare ? runHazard("rain", w.hours, wall(), { label, drained: true }) : null;
-      finish(worst.r, drainedRun, { hazard: worst.h, titleEn: "Next week's forecast", titleAr: "توقعات الأسبوع القادم", fromForecast: true });
+      const max = (xs: number[]) => xs.reduce((a, b) => Math.max(a, b), 0);
+      const strength =
+        worst.h === "rain" ? clamp01(max(w.hours.rain) / 15) : worst.h === "sand" ? clamp01((max(w.hours.wind) - 5) / 15) : clamp01((max(w.hours.temp) - 38) / 12);
+      // the screen shows the week's real sky: rain if any falls, dust if the wind picks up, heat on a hot week, else nothing
+      const rainSum = w.hours.rain.reduce((a, b) => a + b, 0);
+      const sky: Hazard | null = rainSum >= 1 ? "rain" : max(w.hours.wind) >= 11 || max(w.hours.dust) >= 200 ? "sand" : max(w.hours.temp) >= 40 ? "heat" : null;
+      setLive({ hazard: sky, strength: sky === worst.h ? strength : 0.3, fromForecast: true });
+      await pace(Promise.resolve());
+      finish(worst.r, drainedRun, { hazard: worst.h, titleEn: "Next week's forecast", titleAr: "توقعات الأسبوع القادم", fromForecast: true, strength });
     } catch (e) {
       setError(friendlyError(e));
       setStatus("failed");
+      setLive(null);
     } finally {
       busy.current = false;
     }
@@ -211,6 +261,16 @@ export function useDisasterSim(damaged: DamagedZones = {}): DisasterSim {
 
   const runPreset = useCallback(() => void go(PRESETS[hazard][intensity], false), [go, hazard, intensity]);
   const runSpec = useCallback((spec: HazardSpec) => void go(spec, false), [go]);
+  const reset = useCallback(() => {
+    if (busy.current) return;
+    setStatus("idle");
+    setResult(null);
+    setDrained(null);
+    setRanked([]);
+    setInfo(null);
+    setHour(null);
+    setLive(null);
+  }, []);
 
   return {
     week,
@@ -222,6 +282,9 @@ export function useDisasterSim(damaged: DamagedZones = {}): DisasterSim {
     compare,
     setCompare,
     status,
+    stage,
+    live,
+    reset,
     result,
     drained,
     ranked,

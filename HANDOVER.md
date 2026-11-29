@@ -154,6 +154,13 @@ After pulling the 3D map change, run `cd apps/web && npm install` once (Cesium w
 
 ## Session log
 
+### 2026-11-29, late night (Omar, with an AI assistant): simulation you can read at a glance
+
+- Weather over the whole screen while a simulation plays (`hud/WeatherFx.tsx`, one canvas under the HUD): slanted rain with a grey wash, a sand storm of drifting grains in an ochre haze, or heat glare with rising haze. Strength follows the event; it goes lighter once the result is up so the wall colours read, and calmer with "reduce motion". A forecast run draws the week's real sky (nothing on a calm week).
+- Runs are no longer instant: three steps with a progress bar (`STAGES` in `state/useDisasterSim.ts`, about 3 s), the camera flies to Qasr Salwa as the run starts.
+- The result is now one card (`RunView` in `hud/SimulationPanel.tsx`): a big "16/32 zones at risk", a mini wall (8 x 4, coloured per hour, click a zone to fly to it), one sentence (worst part of the wall, worst zone and hours), a legend with counts, "if we fix the drainage" as two bars and a percent, a play bar that plays the event once by itself, and the 3 zones to check first (show all on demand). "New simulation" goes back to the inputs.
+- The side panel reads 10% smaller (`zoom: 0.9` on `.tower-panel-body`) so a whole tab fits a laptop screen. During a run the wall shows only the 3 worst zone labels, with short text.
+
 ### 2026-11-29, late night (Omar, with an AI assistant): building names back on the map
 
 - Why they were gone: in Arabic (RTL) the CSS2D label layer was pushed off the right edge, so place names, the Qasr Salwa card, the sensor cards on the facade and the zone boxes' labels only showed in English. Fixed with `direction: ltr` on `.twin-labels` (text keeps its own direction).

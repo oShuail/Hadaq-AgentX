@@ -848,3 +848,77 @@ button.dmore { justify-self: start; display: inline-flex; align-items: center; g
 .ask-no { font-size: 12px; color: #f0c2bd; }
 .sim-result-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .simpanel button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* The side panel reads a size smaller so a whole tab fits on a laptop screen */
+.tower-panel-body { zoom: 0.9; }
+.tower-panel { max-height: calc(100% - 120px); }
+
+/* Weather over the whole map while a simulation plays (hud/WeatherFx.tsx) */
+.weather-fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+
+/* Simulation: the run view (loading steps, then the result at a glance) */
+.hud .simpanel .sim-back { justify-self: start; padding: 4px 10px; border-radius: 999px; font-size: 12px; color: var(--t-muted); }
+.sim-load { justify-items: center; text-align: center; padding: 18px 12px !important; gap: 12px !important; }
+.sim-load > b { font-size: 14px; }
+.sim-load-icon { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 240, 220, 0.06); animation: simPulse 1.4s ease-in-out infinite; }
+.sim-load-icon svg { width: 30px; height: 30px; }
+@keyframes simPulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(224, 184, 102, 0.35); } 50% { transform: scale(1.06); box-shadow: 0 0 0 10px rgba(224, 184, 102, 0); } }
+.sim-bar { width: 100%; height: 6px; border-radius: 999px; background: rgba(255, 240, 220, 0.08); overflow: hidden; }
+.sim-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #c9a24d, #e0b866); transition: width 1.2s ease; }
+.sim-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; width: 100%; text-align: start; }
+.sim-steps li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--t-muted); }
+.sim-steps .dot { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 1.5px solid var(--t-line-hi); display: grid; place-items: center; font-size: 10px; }
+.sim-steps li.now { color: var(--t-text); }
+.sim-steps li.now .dot { border-color: var(--gold-hud); border-top-color: transparent; animation: simSpin 0.8s linear infinite; }
+.sim-steps li.done { color: #cfe3d4; }
+.sim-steps li.done .dot { background: var(--sage); border-color: var(--sage); color: #fff; }
+@keyframes simSpin { to { transform: rotate(360deg); } }
+
+.sim-res { gap: 10px !important; }
+.sim-res-head { display: flex; align-items: center; gap: 9px; }
+.sim-res-head svg { width: 26px; height: 26px; flex: none; }
+.sim-res-head div { display: grid; line-height: 1.3; }
+.sim-res-head b { font-size: 14px; }
+.sim-res-head small { font-size: 11.5px; color: var(--t-muted); }
+.sim-big { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
+.sim-num { display: grid; justify-items: center; padding: 6px 10px; border-radius: 12px; background: rgba(255, 240, 220, 0.04); }
+.sim-num b { font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.sim-num b small { font-size: 15px; color: var(--t-muted); font-weight: 500; }
+.sim-num span { font-size: 11.5px; color: var(--t-muted); margin-top: 3px; white-space: nowrap; }
+.sim-num.bad b { color: #e7a39b; }
+.sim-num.warn b { color: #e0b866; }
+.sim-num.good b { color: #a9d1b3; }
+.sim-wall { position: relative; display: grid; gap: 2px; padding: 4px; border-radius: 8px; background: rgba(0, 0, 0, 0.25); margin: 14px 0; }
+.hud .simpanel .sim-wall button { aspect-ratio: 1.25; padding: 0; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.25); min-width: 0; transition: background 0.15s; }
+.hud .simpanel .sim-wall button.critical { box-shadow: inset 0 0 0 1.5px #f2b3ab; }
+.hud .simpanel .sim-wall button.on { outline: 2px solid #fff; outline-offset: 1px; }
+.sim-wall-cap, .sim-wall-base { position: absolute; font-size: 9.5px; color: var(--t-muted); }
+.sim-wall-cap { top: -14px; right: 4px; }
+.sim-wall-base { bottom: -14px; right: 4px; }
+.sim-say { font-size: 13px; line-height: 1.55; color: var(--t-text); font-weight: 600; }
+.sim-why { font-size: 11.5px; color: var(--t-muted); margin-top: -6px !important; }
+.sim-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--t-muted); }
+.sim-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.sim-legend i { width: 9px; height: 9px; border-radius: 2px; }
+.sim-legend b { color: var(--t-text); font-variant-numeric: tabular-nums; }
+.sim-fix { display: grid; gap: 5px; padding: 8px 10px; border-radius: 10px; background: rgba(107, 158, 120, 0.08); border: 1px solid rgba(107, 158, 120, 0.3); }
+.sim-fix-title { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: #cfe3d4; }
+.sim-fix-title b { font-size: 15px; color: #a9d1b3; }
+.sim-fix-row { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 8px; font-size: 11.5px; color: var(--t-muted); }
+.sim-fix-row b { color: var(--t-text); text-align: end; font-variant-numeric: tabular-nums; }
+.sim-fix-bar { height: 8px; border-radius: 999px; background: rgba(255, 240, 220, 0.07); overflow: hidden; }
+.sim-fix-bar i { display: block; height: 100%; border-radius: inherit; transition: width 0.8s ease; }
+.sim-fix-bar i.bad { background: #C07A7A; }
+.sim-fix-bar i.good { background: #6B9E78; }
+.sim-fix small { font-size: 11px; color: #cfe3d4; }
+.sim-play { display: flex; align-items: center; gap: 8px; }
+.hud .simpanel .sim-playbtn { width: 30px; height: 30px; padding: 0; border-radius: 50%; display: grid; place-items: center; flex: none; border-color: var(--gold-hud); color: var(--gold-text, #e0b866); }
+.sim-play input[type="range"] { flex: 1; min-width: 0; accent-color: var(--gold-hud); padding: 0; border: 0; background: none; }
+.sim-play .when { min-width: 84px; text-align: end; font-size: 11.5px; color: var(--t-muted); white-space: nowrap; }
+.sim-top-title { font-size: 12px; color: var(--t-muted); }
+.sim-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.hud .simpanel .sim-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12px; }
+.hud .simpanel .sim-chip.on { border-color: var(--gold-hud); background: rgba(201, 162, 77, 0.14); }
+.sim-chip i { width: 8px; height: 8px; border-radius: 50%; }
+.sim-chip span { color: var(--t-muted); }
+.sim-all { justify-self: start; font-size: 11.5px; }

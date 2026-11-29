@@ -2,7 +2,7 @@
 // with the X-Hadaq-User header (hackathon only, no real auth). The review and the approval need "conservator".
 import { CORE_URL } from "../config";
 import { st } from "../twin3d/sceneLang";
-import { sampleAnswer } from "../inspection/sample";
+import { coreSample } from "./coreSample";
 import type {
   ApprovalPolicy,
   ApprovalRequest,
@@ -40,8 +40,8 @@ async function call<T>(path: string, role: Role, init: RequestInit = {}, base = 
   try {
     response = await fetch(`${base}${path}`, { ...init, headers });
   } catch {
-    // The core is not running: field inspections and the registry come from inspection/sample.ts instead.
-    const sample = base === V2 ? sampleAnswer(path, init) : undefined;
+    // The core is not running: inspections, approvals, notifications, priority and surveys come from coreSample.ts.
+    const sample = base === V2 ? coreSample(path, init, role) : undefined;
     if (sample !== undefined) {
       const status = (sample as { __status?: number }).__status;
       if (status) throw new CoreError(`${path}: ${status}`, status);

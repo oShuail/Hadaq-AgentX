@@ -76,7 +76,7 @@ After pulling the 3D map change, run `cd apps/web && npm install` once (Cesium w
 
 ## Known issues and honesty notes
 
-- **Say it in the presentation, not in the UI (Omar's decision for the POC):** with the core down, the field inspections are the sample set in `inspection/sample.ts`; the camera and damage-map pictures are renders of our own AI-generated model (`public/camera/*.jpg`), not photos; sand-storm and heat results come from simple in-browser models with ASSUMED parameters; with no network and nothing kept, the week's forecast is a typical week for the month (no source pill is shown then).
+- **Say it in the presentation, not in the UI (Omar's decision for the POC):** with the core down, the field inspections, approvals, notifications, site priority and surveys are the sample set in `api/coreSample.ts` and `inspection/sample.ts` (hadaq.vercel.app has no `VITE_CORE_URL` yet, so it always shows them); the camera and damage-map pictures are renders of our own AI-generated model (`public/camera/*.jpg`), not photos; sand-storm and heat results come from simple in-browser models with ASSUMED parameters; with no network and nothing kept, the week's forecast is a typical week for the month (no source pill is shown then).
 - To use a real photo for the camera or the damage map: put it in `apps/web/public/camera/`, read the wall's four corners in pixels (top-left = column 1 top, then top-right, bottom-right, bottom-left) and change the entry in `apps/web/src/camera/wallPhoto.ts`. A Wikimedia Commons photo of Salwa Palace ("قصر سلوى.jpg") was the plan; this session's workspace could not download it.
 
 - The B01-CAM01 photo folders are empty in git by design. Without an actual wall photo, `make camera` generates illustrative synthetic artwork at 1600 x 1200 with wall bounds `[80, 80, 1520, 1120]`. Replace both folders and remeasure the bounds when the real fixed-camera series is available; no photos have been shared to Drive.
@@ -153,6 +153,13 @@ After pulling the 3D map change, run `cd apps/web && npm install` once (Cesium w
 - Real LLM answers: add `HADAQ_LLM` and `ANTHROPIC_API_KEY` in the Render dashboard (Environment). Without them the agent runs the mock plan.
 
 ## Session log
+
+### 2026-11-29, night (Omar, with an AI assistant): Railway check, core fallbacks
+
+- Railway (project `thorough-elegance`): `hadaq-api` (Python API + agents + simulators, `infra/render/Dockerfile`) is online and redeploys from `main`; Vercel's `VITE_API_URL` and `VITE_AGENTS_URL` point at it. The Spring core is **not deployed** yet, and Vercel has no `VITE_CORE_URL`.
+- Merged Turki's `Turki` branch (core Dockerfile, `railway.json`, `docs/deploy-railway.md`). The core already reads everything from the environment (`PORT`, `DB_*`, `CORS_ORIGINS`, `API_PUBLIC_URL`), so no code change was needed for Railway.
+- `api/coreSample.ts`: with the core unreachable, the Approvals tab, the bell, the Priority tab and the survey planner work on a sample set (decisions, reads and new surveys change it for the session).
+- Left (Omar or Turki): in Railway add MySQL and a `core` service per `docs/deploy-railway.md` (Root Directory `services/core`, branch `main`), plus `API_PUBLIC_URL=https://<core domain>` and `AGENTS_URL=https://hadaq-api-production.up.railway.app`, then set `VITE_CORE_URL` on Vercel. Once set, the real core replaces the samples.
 
 ### 2026-11-29, evening (Omar, with an AI assistant): camera, damage map, PDF, rain / sand / heat
 

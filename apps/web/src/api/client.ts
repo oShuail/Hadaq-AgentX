@@ -1,5 +1,6 @@
 import { friendlyError } from "./errors";
-import { AGENTS_URL, API_URL } from "../config";
+import { st } from "../twin3d/sceneLang";
+import { AGENTS_URL, API_URL, reachable } from "../config";
 import type {
   BuildingRegistry,
   ChatResponse,
@@ -15,23 +16,31 @@ import type {
 
 async function getJson<T>(url: string): Promise<T> {
   let response: Response;
+  if (!reachable(url)) throw new TypeError("unreachable backend");
   try {
     response = await fetch(url);
   } catch (e) {
     throw new Error(friendlyError(e));
   }
-  if (!response.ok) throw new Error(`${response.status} ${url}`);
+  if (!response.ok) {
+    console.warn(`${response.status} ${url}`);
+    throw new Error(st("The server could not answer this request.", "الخادم ما قدر يجاوب على هالطلب."));
+  }
   return (await response.json()) as T;
 }
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   let response: Response;
+  if (!reachable(url)) throw new TypeError("unreachable backend");
   try {
     response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   } catch (e) {
     throw new Error(friendlyError(e));
   }
-  if (!response.ok) throw new Error(`${response.status} ${url}`);
+  if (!response.ok) {
+    console.warn(`${response.status} ${url}`);
+    throw new Error(st("The server could not answer this request.", "الخادم ما قدر يجاوب على هالطلب."));
+  }
   return (await response.json()) as T;
 }
 
@@ -74,8 +83,22 @@ export function connectLive(url: string, onMessage: (m: LiveMessage) => void, on
   let closed = false;
   let retry: number | undefined;
 
+  // a backend the page cannot reach (localhost from the hosted site): no socket at all
+  if (!reachable(url.replace(/^ws/, "http"))) {
+    onStatus(false);
+    return () => undefined;
+  }
+
   const open = () => {
-    socket = new WebSocket(url);
+    try {
+      socket = new WebSocket(url);
+    } catch {
+      // some browsers refuse a ws:// socket from an https page: try again later instead of failing the page
+      onStatus(false);
+      if (!closed) retry = window.setTimeout(open, 5000);
+      return;
+    }
+    socket.onerror = () => undefined;
     socket.onopen = () => onStatus(true);
     socket.onmessage = (e) => onMessage(JSON.parse(e.data) as LiveMessage);
     socket.onclose = () => {

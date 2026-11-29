@@ -1,6 +1,6 @@
 // The core API (Spring, services/core, owner: Turki): contracts v2 under /api/v2. Every request says who is acting
 // with the X-Hadaq-User header (hackathon only, no real auth). The review and the approval need "conservator".
-import { CORE_URL } from "../config";
+import { CORE_URL, reachable } from "../config";
 import { st } from "../twin3d/sceneLang";
 import { coreSample } from "./coreSample";
 import type {
@@ -38,6 +38,8 @@ async function call<T>(path: string, role: Role, init: RequestInit = {}, base = 
   if (init.body) headers["Content-Type"] = "application/json";
   let response: Response;
   try {
+    // the hosted site skips a localhost core at once (config.ts reachable): straight to the fallbacks below
+    if (!reachable(base)) throw new TypeError("unreachable core");
     response = await fetch(`${base}${path}`, { ...init, headers });
   } catch {
     // The core is not running: inspections, approvals, notifications, priority and surveys come from coreSample.ts.
@@ -48,13 +50,7 @@ async function call<T>(path: string, role: Role, init: RequestInit = {}, base = 
       return sample as T;
     }
     // The browser could not reach the core at all ("Failed to fetch"): it is not running, or CORE_URL points elsewhere.
-    throw new CoreError(
-      st(
-        `Can't reach the core server (${CORE_URL}). Start it (make core), then try again.`,
-        `تعذّر الوصول إلى الخادم الأساسي (${CORE_URL}). شغّله (make core) ثم أعد المحاولة.`,
-      ),
-      0,
-    );
+    throw new CoreError(st("The server is not reachable right now. Try again in a moment.", "الخادم غير متاح الحين. حاول بعد شوي."), 0);
   }
   if (!response.ok) {
     let detail = "";

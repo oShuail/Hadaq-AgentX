@@ -154,6 +154,13 @@ After pulling the 3D map change, run `cd apps/web && npm install` once (Cesium w
 
 ## Session log
 
+### 2026-11-29, late night (Omar, with an AI assistant): no "Failed to fetch", locally or hosted
+
+- `api/errors.ts` (`friendlyError`): any request that cannot reach a server shows one readable sentence (client, approvals, surveys, review page, scenarios, sensor run, simulation, forecast); a non-OK answer too, with the status in the console.
+- `chat/localAgent.ts`: with the agents service (:8100) down, the chat answers from the treatment table and the six latest W01 findings (cards, report, PDF); sensor and drainage questions get a short answer. The service, when up, always wins.
+- `config.ts` `reachable()`: a localhost or LAN backend is skipped when the page is not opened locally, so hadaq.vercel.app (no `VITE_CORE_URL`) never calls `localhost:8080` or opens `ws://localhost` (no failed request, no local-network prompt); live sockets are guarded.
+- Checked on hadaq.vercel.app after the deploy: building page, chat (6 cards from the Railway agents), Approvals, Priority, Activity, Simulation (real Open-Meteo week, a rain run): no "Failed to fetch", no localhost request.
+
 ### 2026-11-29, night (Omar, with an AI assistant): Railway check, core fallbacks
 
 - Railway (project `thorough-elegance`): `hadaq-api` (Python API + agents + simulators, `infra/render/Dockerfile`) is online and redeploys from `main`; Vercel's `VITE_API_URL` and `VITE_AGENTS_URL` point at it. The Spring core is **not deployed** yet, and Vercel has no `VITE_CORE_URL`.

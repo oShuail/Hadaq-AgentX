@@ -147,6 +147,10 @@ After pulling the 3D map change, run `cd apps/web && npm install` once (Cesium w
 
 ## Session log
 
+### 2026-11-29 (Turki): the core API on Railway
+
+- `services/core/Dockerfile` (Java 21, two stages, photos under `/data`), `.dockerignore`, `railway.json` (Dockerfile build, health check `/health`) and `docs/deploy-railway.md`: one shared core + MySQL on Railway, so the team sees the same data without a local MySQL. Teammates set `VITE_CORE_URL` to the Railway URL.
+
 ### 2026-11-29 (Omar, with an AI assistant): version, Arabic/English, disaster simulation, human in the loop
 
 - #27 version badge and release workflow; #28 Arabic (default) and English with RTL; #29 the Simulation tab (disaster scenarios, which zones need attention first, drainage what-if); #30 approvals and notifications for the conservation engineer and the site manager, from DGDA's answers, in the core (Spring), the contracts and the web.

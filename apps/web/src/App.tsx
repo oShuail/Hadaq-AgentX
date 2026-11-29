@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import BuildingPage from "./building/BuildingPage";
+import DashboardPage, { DashboardButton } from "./dashboard/DashboardPage";
 import InspectionLinks from "./inspection/InspectionLinks";
 import InspectionPage from "./inspection/InspectionPage";
 
@@ -55,10 +56,11 @@ const TAB_TITLES: Record<Tab, [string, string]> = {
   approvals: ["Approvals", "الموافقات"],
 };
 
-// Three pages: the map (/), a building's own twin page (/building/<id>) and the conservator's review of one field
-// inspection (/inspection/<id>). Plain history API, no router library.
-type Route = { page: "map" } | { page: "building"; id: string } | { page: "inspection"; id: string };
+// Four pages: the map (/), a building's own twin page (/building/<id>), the conservator's review of one field
+// inspection (/inspection/<id>) and the admin dashboard (/dashboard). Plain history API, no router library.
+type Route = { page: "map" } | { page: "building"; id: string } | { page: "inspection"; id: string } | { page: "dashboard" };
 const parseRoute = (path: string): Route => {
+  if (/^\/dashboard\/?$/.test(path)) return { page: "dashboard" };
   const inspection = path.match(/^\/inspection\/([^/]+)\/?$/);
   if (inspection) return { page: "inspection", id: decodeURIComponent(inspection[1]) };
   const m = path.match(/^\/building\/([^/]+)\/?$/);
@@ -220,7 +222,7 @@ export default function App() {
   const wallShown = !!focusSelected && tab !== "simulation";
 
   const pageTwin = route.page === "building" ? twinById(route.id) : null;
-  const pageOpen = !!pageTwin || route.page === "inspection";
+  const pageOpen = !!pageTwin || route.page === "inspection" || route.page === "dashboard";
 
   return (
     <>
@@ -240,6 +242,7 @@ export default function App() {
         />
       )}
       {route.page === "inspection" && <InspectionPage inspectionId={route.id} onBack={back} />}
+      {route.page === "dashboard" && <DashboardPage onBack={back} onOpen={navigate} />}
       {/* new notifications for the engineer or the site manager, on every page */}
       <NotificationToast approvals={approvals} onOpen={openLink} />
       {/* The map stays loaded (and paused) while a building page is open, so going back is instant. */}
@@ -281,7 +284,12 @@ export default function App() {
           layers={layers}
           setLayer={(id, on) => setLayers((l) => ({ ...l, [id]: on }))}
           stats={stats}
-          extra={<NotificationBell approvals={approvals} onOpen={openLink} />}
+          extra={
+            <>
+              <NotificationBell approvals={approvals} onOpen={openLink} />
+              <DashboardButton onClick={() => navigate("/dashboard")} />
+            </>
+          }
         />
 
         <ViewsTower view={view} onView={go} stats={stats} />

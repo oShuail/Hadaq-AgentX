@@ -446,7 +446,7 @@ function headline(days: WeatherDay[], ar: boolean, date: (d: string, o: Intl.Dat
   return ar ? `أسبوع مستقر: لا مطر متوقع، والحرارة بين ${tMin}° و${tMax}°.` : `A calm week: no rain expected, temperatures ${tMin} to ${tMax}°C.`;
 }
 
-function SkyIcon({ sky }: { sky: Sky }) {
+export function SkyIcon({ sky }: { sky: Sky }) {
   const p = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
   const cloud = <path d="M7 18h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.6 1.5A3.3 3.3 0 0 0 7 18z" />;
   if (sky === "clear")
@@ -483,7 +483,7 @@ function SkyIcon({ sky }: { sky: Sky }) {
   );
 }
 
-function HazardIcon({ hazard }: { hazard: Hazard }) {
+export function HazardIcon({ hazard }: { hazard: Hazard }) {
   const p = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true, className: `hz-i ${hazard}` };
   if (hazard === "rain")
     return (

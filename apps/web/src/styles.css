@@ -950,3 +950,21 @@ button.dmore { justify-self: start; display: inline-flex; align-items: center; g
 .sim-chip i { width: 8px; height: 8px; border-radius: 50%; }
 .sim-chip span { color: var(--t-muted); }
 .sim-all { justify-self: start; font-size: 11.5px; }
+
+/* Simulation: what to do about one zone (FixCard in hud/SimulationPanel.tsx) */
+.sim-hint { font-size: 11.5px; color: var(--t-muted); }
+.sim-fixcard { display: grid; gap: 7px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 240, 220, 0.05); border: 1px solid var(--t-line-hi); border-inline-start: 3px solid var(--lv); animation: sfcIn 0.2s ease; }
+@keyframes sfcIn { from { opacity: 0; transform: translateY(-4px); } }
+.sfc-head { display: flex; align-items: baseline; gap: 8px; }
+.sfc-head b { font-size: 16px; }
+.sfc-head .muted { font-size: 11.5px; }
+.sfc-lv { font-size: 11.5px; font-weight: 600; color: var(--lv); }
+.hud .simpanel .sfc-x { margin-inline-start: auto; width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border-radius: 50%; color: var(--t-muted); }
+.sfc-why { font-size: 12px; color: var(--t-muted); }
+.sfc-title { font-size: 12.5px; font-weight: 700; color: var(--gold-text, #e0b866); }
+.sfc-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sfc-steps li { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; line-height: 1.5; }
+.sfc-steps .n { flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; color: #21160e; background: var(--gold-hud, #e0b866); }
+.sfc-mat { display: flex; flex-wrap: wrap; gap: 5px; }
+.sfc-mat span { padding: 2px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--t-line-hi); color: var(--t-muted); }
+.sfc-eng { font-size: 12px; color: #f0c2bd; font-weight: 600; }

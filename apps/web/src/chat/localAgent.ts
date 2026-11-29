@@ -38,6 +38,11 @@ const FINDINGS: { zone: string; type: string; priority: ChatDamageItem["priority
   { zone: "R3C2", type: "voids_burrows", priority: "low", confidence: 0.66 },
 ];
 
+/** Damage seen on W01 in the latest analysed photo, zone (e.g. "R1C4") to damage type: used when no live report came. */
+export function knownDamage(): Record<string, string> {
+  return Object.fromEntries(FINDINGS.map((f) => [f.zone, f.type]));
+}
+
 const WORDS: Record<string, RegExp> = {
   crack: /crack|شق|تشقق/i,
   plaster_loss: /plaster|render|لياس/i,

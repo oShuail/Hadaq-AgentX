@@ -8,7 +8,10 @@ import { useT } from "../i18n";
 import { zoneWords } from "../names";
 import { type Hazard, HAZARD_NAMES, INTENSITY_NAMES, type Intensity, PRESETS, describe, loadColor, parseRequest } from "../sim/hazards";
 import { SKY_NAMES, type Sky, type WeatherDay, skyOf } from "../sim/weather";
-import { type DisasterSim, STAGES, type ZoneLevel } from "../state/useDisasterSim";
+import { type DisasterSim, STAGES, type ZoneLevel, type ZoneOutcome } from "../state/useDisasterSim";
+import { knownDamage } from "../chat/localAgent";
+import { fixFor } from "../sim/fixes";
+import { zonePlace } from "../panel/ZoneCard";
 import { moistureColor } from "../twin/colors";
 import registry from "../../../../contracts/building_b01.json";
 
@@ -203,6 +206,11 @@ function RunView({ sim, selectedZone, onZone }: Props) {
   const { t, ar, date } = useT();
   const { result, drained, ranked, status, info, live } = sim;
   const [all, setAll] = useState(false);
+  const [fixZone, setFixZone] = useState<string | null>(null);
+  const pick = (zoneId: string) => {
+    setFixZone((z) => (z === zoneId ? null : zoneId));
+    onZone(zoneId);
+  };
   const [playing, setPlaying] = useState(false);
   const hours = result?.times.length ?? 0;
 
@@ -210,6 +218,7 @@ function RunView({ sim, selectedZone, onZone }: Props) {
   useEffect(() => {
     if (status === "done" && result) setPlaying(true);
     setAll(false);
+    setFixZone(null);
   }, [status, result]);
   useEffect(() => {
     if (!playing || !hours) return;
@@ -333,7 +342,7 @@ function RunView({ sim, selectedZone, onZone }: Props) {
                     className={`${lv}${selectedZone === id ? " on" : ""}`}
                     style={{ background: loadColor(hz, valueAt(id), moistureColor) }}
                     title={`${short(id)} · ${zoneWords(id, ar)}`}
-                    onClick={() => onZone(id)}
+                    onClick={() => pick(id)}
                   />
                 );
               }),
@@ -401,7 +410,13 @@ function RunView({ sim, selectedZone, onZone }: Props) {
             <div className="sim-top-title">{all ? t("All zones at risk", "كل المناطق في خطر") : t("Check first", "افحص أولاً")}</div>
             <div className="sim-chips">
               {list.map((z) => (
-                <button key={z.zoneId} className={`sim-chip ${z.level}${selectedZone === z.zoneId ? " on" : ""}`} onClick={() => onZone(z.zoneId)} title={zoneWords(z.zoneId, ar)}>
+                <button
+                  key={z.zoneId}
+                  className={`sim-chip ${z.level}${fixZone === z.zoneId ? " on" : ""}`}
+                  onClick={() => pick(z.zoneId)}
+                  aria-expanded={fixZone === z.zoneId}
+                  title={t("What to do here", "وش نسوي هنا")}
+                >
                   <i style={{ background: LEVEL[z.level].color }} />
                   <b dir="ltr">{short(z.zoneId)}</b>
                   <span>{z.hoursAbove > 0 ? t(`${z.hoursAbove} h`, `${z.hoursAbove} س`) : t("close", "قريبة")}</span>
@@ -413,9 +428,64 @@ function RunView({ sim, selectedZone, onZone }: Props) {
                 {all ? t("Show less", "عرض أقل") : t(`Show all ${atRisk}`, `عرض الكل (${atRisk})`)}
               </button>
             )}
+            {!fixZone && <p className="sim-hint">{t("Tap a zone to see what to do", "اضغط على منطقة تشوف وش تسوي")}</p>}
           </>
         )}
+        {fixZone && (
+          <FixCard
+            zoneId={fixZone}
+            hazard={hz}
+            outcome={ranked.find((z) => z.zoneId === fixZone)}
+            rows={rows}
+            damage={sim.damaged[fixZone] ?? FALLBACK_DAMAGE[short(fixZone)]}
+            onClose={() => setFixZone(null)}
+          />
+        )}
       </section>
+    </div>
+  );
+}
+
+const FALLBACK_DAMAGE = knownDamage();
+
+/** What to do about one zone: where it is, how long it stays past the limit, then a few numbered steps. */
+function FixCard({ zoneId, hazard, outcome, rows, damage, onClose }: { zoneId: string; hazard: Hazard; outcome?: ZoneOutcome; rows: number; damage?: string; onClose: () => void }) {
+  const { t, ar } = useT();
+  const fix = fixFor(hazard, zoneId, rows, damage, ar);
+  const lv = outcome?.level ?? "ok";
+  return (
+    <div className="sim-fixcard" style={{ ["--lv" as string]: LEVEL[lv].color }}>
+      <div className="sfc-head">
+        <b dir="ltr">{short(zoneId)}</b>
+        <span className="muted">{zonePlace(zoneId, ar)}</span>
+        <span className="sfc-lv">{t(LEVEL[lv].en, LEVEL[lv].ar)}</span>
+        <button className="sfc-x" onClick={onClose} aria-label={t("Close", "إغلاق")}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <p className="sfc-why">
+        {outcome && outcome.hoursAbove > 0
+          ? t(`Past the limit for ${outcome.hoursAbove} h`, `تبقى فوق الحد ${outcome.hoursAbove} ساعة`)
+          : t("Close to the limit", "قريبة من الحد")}
+        {fix.damageName && <> · {t("damage already here:", "فيها تلف:")} {fix.damageName}</>}
+      </p>
+      <div className="sfc-title">{t("What to do", "وش نسوي")}</div>
+      <ol className="sfc-steps">
+        {fix.steps.map((step, i) => (
+          <li key={i}>
+            <span className="n">{i + 1}</span>
+            {step}
+          </li>
+        ))}
+      </ol>
+      {fix.materials.length > 0 && (
+        <div className="sfc-mat">
+          {fix.materials.map((m) => (
+            <span key={m}>{m}</span>
+          ))}
+        </div>
+      )}
+      {fix.engineer && <p className="sfc-eng">{t("Refer to a structural engineer first.", "يُحال لمهندس إنشائي أولاً.")}</p>}
     </div>
   );
 }

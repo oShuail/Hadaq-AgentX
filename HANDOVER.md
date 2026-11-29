@@ -154,6 +154,10 @@ After pulling the 3D map change, run `cd apps/web && npm install` once (Cesium w
 
 ## Session log
 
+### 2026-11-29, night (Omar, with an AI assistant): what to do about a zone, in the simulation
+
+- In a simulation result, tapping a zone (the "check first" chips or a square of the mini wall) opens a small card under it: where the zone is, how long it stays past the limit, then 2 to 4 numbered steps and the materials. Steps come from `sim/fixes.ts`: by hazard (rain, sand, heat) and by height (base, top, middle), plus the first step for the damage already seen there from the agent's treatment table (`treatments.json`, same source as the chat's damage cards). Damage per zone is the live report, else the latest W01 findings (`knownDamage()` in `chat/localAgent.ts`).
+
 ### 2026-11-29, late night (Omar, with an AI assistant): simulation you can read at a glance
 
 - Weather over the whole screen while a simulation plays (`hud/WeatherFx.tsx`, one canvas under the HUD): slanted rain with a grey wash, a sand storm of drifting grains in an ochre haze, or heat glare with rising haze. Strength follows the event; it goes lighter once the result is up so the wall colours read, and calmer with "reduce motion". A forecast run draws the week's real sky (nothing on a calm week).

@@ -119,6 +119,7 @@ export interface DisasterSim {
   runPreset: () => void;
   runSpec: (spec: HazardSpec) => void;
   runForecast: () => void;
+  damaged: DamagedZones; // zone id -> damage type seen there (for the fix card)
 }
 
 const WALL = registry.walls[0];
@@ -295,5 +296,6 @@ export function useDisasterSim(damaged: DamagedZones = {}): DisasterSim {
     runPreset,
     runSpec,
     runForecast,
+    damaged,
   };
 }

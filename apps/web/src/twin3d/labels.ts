@@ -3,11 +3,15 @@
 import * as THREE from "three";
 import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 
+import { sceneAr } from "./sceneLang";
+
 export type LabelKind = "area" | "poi" | "focus";
 
 export interface LabelSpec {
   text: string;
   sub?: string;
+  textAr?: string; // shown when the app is in Arabic (falls back to text)
+  subAr?: string;
   kind: LabelKind;
   position: THREE.Vector3;
   priority: number;
@@ -25,6 +29,7 @@ export class LabelLayer {
   group = new THREE.Group();
   private items: Placed[] = [];
   private v = new THREE.Vector3();
+  private lang: "ar" | "en" | null = null;
   enabled = true;
 
   constructor() {
@@ -36,8 +41,9 @@ export class LabelLayer {
     el.className = `twin-label ${spec.kind}`;
     if (spec.kind === "poi") el.innerHTML = `<i></i><span></span>`;
     else el.innerHTML = `<span></span>${spec.sub ? "<small></small>" : ""}`;
-    el.querySelector("span")!.textContent = spec.text;
-    if (spec.sub) el.querySelector("small")!.textContent = spec.sub;
+    const ar = sceneAr();
+    el.querySelector("span")!.textContent = ar ? (spec.textAr ?? spec.text) : spec.text;
+    if (spec.sub) el.querySelector("small")!.textContent = ar ? (spec.subAr ?? spec.sub) : spec.sub;
     if (spec.onClick) {
       el.classList.add("clickable");
       el.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -59,6 +65,17 @@ export class LabelLayer {
 
   /** Decide which labels show this frame. Call a few times a second, not every frame. */
   update(camera: THREE.PerspectiveCamera, width: number, height: number) {
+    // the language switch: rewrite the names in place
+    const lang = sceneAr() ? "ar" : "en";
+    if (lang !== this.lang) {
+      this.lang = lang;
+      for (const p of this.items) {
+        const el = p.obj.element;
+        el.querySelector("span")!.textContent = lang === "ar" ? (p.spec.textAr ?? p.spec.text) : p.spec.text;
+        const small = el.querySelector("small");
+        if (small) small.textContent = lang === "ar" ? (p.spec.subAr ?? p.spec.sub ?? "") : (p.spec.sub ?? "");
+      }
+    }
     const cam = camera.position;
     const candidates: { p: Placed; sx: number; sy: number; d: number }[] = [];
     for (const p of this.items) {

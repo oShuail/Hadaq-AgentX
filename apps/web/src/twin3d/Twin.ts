@@ -111,11 +111,26 @@ const KIND_LABELS: Record<SiteBuilding["k"], [string, string]> = {
 const kindLabel = (k: SiteBuilding["k"]) => st(...KIND_LABELS[k]);
 
 // Which places get a small label: sights first, then places to eat or pray; shops and services stay off.
-const POI_IMPORTANT = new Set(["museum", "attraction", "historic", "gallery", "viewpoint", "artwork", "arts_centre", "theatre", "palace", "castle"]);
-const POI_MINOR = new Set(["place_of_worship", "park", "cafe", "restaurant", "hotel", "townhall", "information", "fountain"]);
-const GENERIC = /^(exit|tickets?|water|toilets?|parking|park mosque|مسجد|بوفية)\b|bottles|refreshments|check$/i;
-// Names that would be confused with our own twins (a cafe called "Salwa" 1 km north is not Qasr Salwa).
-const CONFUSING = /^(salwa|سلوى)$/i;
+// The place names worth a label on the map, with their Arabic names (anything else in the open data stays unlabelled).
+const PLACE_NAMES: Record<string, string> = {
+  "At-Turaif": "حي الطريف",
+  "Al-Mulaybeed": "حي المليبيد",
+  "Ad Dir`iyah": "الدرعية",
+  "Bujairi Terrace": "مطل البجيري",
+  "Wadi Hanifah": "وادي حنيفة",
+  "Turayfah": "طريفة",
+  "Al Khuzama": "الخزامى",
+  "Al Khalidiyah": "الخالدية",
+  "HayyalFaysaliyah": "حي الفيصلية",
+  "Diriyah Museum": "متحف الدرعية",
+  "Traditional Architecture Museum": "متحف العمارة التقليدية",
+  "Arabian Horse Museum": "متحف الخيل العربية",
+  "Trade And Treasury Museum": "متحف التجارة والمال",
+  "Moudhi Endowment": "سبالة موضي",
+  "Sa'ad ibn Saud palace": "قصر سعد بن سعود",
+  "Prince Thunayan bin Saud Palace": "قصر ثنيان بن سعود",
+  "قصر العوجاء": "قصر العوجاء",
+};
 
 // The site priority tint under the twin buildings (T3): the plan's colours, the same as --rose, --gold, --sage.
 const ESCALATION_TINT: Record<Escalation, number> = { urgent: 0xc07a7a, high: 0xc9a24d, medium: 0x9c8f78, low: 0x6b9e78 };
@@ -344,26 +359,47 @@ export class Twin {
     this.walkers = buildWalkers(this.infra.pathsForWalkers, site.ground);
     if (this.walkers) this.scene.add(this.walkers.mesh);
 
-    // Labels: districts and places from the data, plus the live twin.
+    // Labels: only the places that matter (PLACE_NAMES, with their Arabic names), plus the two twin buildings below.
     const clean = (n: string) => n.replace(/ District in ad-Dir.iyah$/i, "").trim();
-    const areaNames = new Set<string>();
+    const shown = new Set<string>();
     for (const a of pack.areas)
-      if (a.n) {
+      if (a.n && PLACE_NAMES[clean(a.n)]) {
         const [x, y] = centroid(a.p);
-        areaNames.add(clean(a.n));
-        this.labels.add({ text: clean(a.n), kind: "area", position: new THREE.Vector3(x, site.ground(x, y) + 40, -y), priority: a.k === "heritage" ? 9 : 6 });
+        const name = clean(a.n);
+        shown.add(name);
+        this.labels.add({ text: name, textAr: PLACE_NAMES[name], kind: "area", position: new THREE.Vector3(x, site.ground(x, y) + 40, -y), priority: a.k === "heritage" ? 9 : 6 });
       }
     for (const p of pack.pois) {
       const name = clean(p.n);
-      if (areaNames.has(name) || name.length < 3 || /^\d+$/.test(name) || GENERIC.test(name) || CONFUSING.test(name)) continue;
+      const ar = PLACE_NAMES[name];
+      if (!ar || shown.has(name)) continue;
+      shown.add(name);
       const big = !!p.big;
-      const important = POI_IMPORTANT.has(p.k);
-      if (!big && !important && !POI_MINOR.has(p.k)) continue;
       this.labels.add({
         text: name,
+        textAr: ar,
         kind: big ? "area" : "poi",
         position: new THREE.Vector3(p.x, site.ground(p.x, p.y) + (big ? 35 : 12), -p.y),
-        priority: big ? (p.k === "attraction" || p.k === "wadi" ? 8 : 7) : important ? 4 : 2,
+        priority: big ? (p.k === "attraction" || p.k === "wadi" ? 8 : 7) : 4,
+      });
+    }
+
+    // The other twin with its own page (AL Turaif House, the real scan): a card over its footprint like Qasr Salwa's.
+    for (const twin of TWINS) {
+      if (twin.onMap === "focus") continue;
+      const ring = this.twinRings.get(twin.id);
+      if (!ring) continue;
+      const [cx, cy] = centroid(ring);
+      this.labels.add({
+        text: twin.ar ? `${twin.name} · ${twin.ar}` : twin.name,
+        textAr: twin.ar ?? twin.name,
+        sub: "Real 3D scan: open its page",
+        subAr: "مسح ثلاثي الأبعاد حقيقي: افتح صفحته",
+        kind: "focus",
+        // higher than Qasr Salwa's card (the two buildings are close): from afar the cards stack instead of overlapping
+        position: new THREE.Vector3(cx, site.ground(cx, cy) + 70, -cy),
+        priority: 10,
+        onClick: () => this.cb.onSelect({ kind: "building", osmId: null, name: twin.name, isFocus: false, twinId: twin.id }),
       });
     }
 
@@ -380,7 +416,9 @@ export class Twin {
       this.surveyWall.set(this.pendingSurvey);
       this.labels.add({
         text: FOCUS_TWIN.ar ? `${FOCUS_TWIN.name} · ${FOCUS_TWIN.ar}` : FOCUS_TWIN.name,
-        sub: st(`${buildingId} live twin: sensors, camera, agent`, `${buildingId} توأم مباشر: حساسات وكاميرا ووكيل`),
+        textAr: FOCUS_TWIN.ar ?? FOCUS_TWIN.name,
+        sub: `${buildingId} live twin: sensors, camera, agent`,
+        subAr: `${buildingId} توأم مباشر: حساسات وكاميرا ووكيل`,
         kind: "focus",
         position: new THREE.Vector3(this.place.midX - this.place.out[0] * 25, this.place.ground + 32, -(this.place.midY - this.place.out[1] * 25)),
         priority: 10,

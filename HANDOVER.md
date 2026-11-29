@@ -154,6 +154,12 @@ After pulling the 3D map change, run `cd apps/web && npm install` once (Cesium w
 
 ## Session log
 
+### 2026-11-29, late night (Omar, with an AI assistant): building names back on the map
+
+- Why they were gone: in Arabic (RTL) the CSS2D label layer was pushed off the right edge, so place names, the Qasr Salwa card, the sensor cards on the facade and the zone boxes' labels only showed in English. Fixed with `direction: ltr` on `.twin-labels` (text keeps its own direction).
+- Only the places that matter get a label now (`PLACE_NAMES` in `twin3d/Twin.ts`, with Arabic names; cafes, shops and the like are gone), and the names switch with the language (`labels.ts`).
+- AL Turaif House (B02, the real Sketchfab scan) has its own card like Qasr Salwa's; a click opens its page.
+
 ### 2026-11-29, late night (Omar, with an AI assistant): no "Failed to fetch", locally or hosted
 
 - `api/errors.ts` (`friendlyError`): any request that cannot reach a server shows one readable sentence (client, approvals, surveys, review page, scenarios, sensor run, simulation, forecast); a non-OK answer too, with the status in the console.

@@ -19,6 +19,7 @@ import type { RiskLevel, SensorSpec, WallSpec } from "../types/contracts";
 import DamageMap from "./DamageMap";
 import InspectionLinks from "../inspection/InspectionLinks";
 import ModelViewer from "./ModelViewer";
+import WatchBoard from "./WatchBoard";
 
 interface Props {
   twin: TwinDef;
@@ -72,7 +73,6 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
               {live.connected ? t("Live", "مباشر") : t("Offline", "غير متصل")}
             </span>
           )}
-          <span className="badge sim">{t("Simulated data", "بيانات محاكاة")}</span>
           <LangSwitch />
         </div>
       </header>
@@ -183,15 +183,11 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
             {reg && (
               <div className="legend small">
                 {layer === "damage" ? (
-                  damageFamilies.length ? (
-                    damageFamilies.map((f) => (
-                      <span key={f}>
-                        <i className={DAMAGE_FAMILIES[f].dashed ? "dashed" : ""} style={{ background: DAMAGE_FAMILIES[f].color }} /> {ar ? DAMAGE_FAMILIES[f].labelAr : DAMAGE_FAMILIES[f].label}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="muted">{t("no damage report yet", "لا يوجد تقرير تلف بعد")}</span>
-                  )
+                  damageFamilies.map((f) => (
+                    <span key={f}>
+                      <i className={DAMAGE_FAMILIES[f].dashed ? "dashed" : ""} style={{ background: DAMAGE_FAMILIES[f].color }} /> {ar ? DAMAGE_FAMILIES[f].labelAr : DAMAGE_FAMILIES[f].label}
+                    </span>
+                  ))
                 ) : layer === "moisture" ? (
                   <>
                     <span><i style={{ background: moistureColor(0.15) }} /> {t("dry", "جاف")}</span>
@@ -237,15 +233,7 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
               </div>
             )}
             {attention.length > 0 && (
-              <ul className="attention-list">
-                {attention.map((a) => (
-                  <li key={a.zoneId}>
-                    <button onClick={() => setZone(a.zoneId)} style={{ borderColor: ATTENTION_COLORS[a.level] }}>
-                      <strong>{a.zoneId.split("-").slice(-1)[0]}</strong> {a.reasons.join(" · ")}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <WatchBoard items={attention} rows={walls[0]?.rows ?? 4} cols={walls[0]?.cols ?? 8} selected={zone} onPick={setZone} />
             )}
           </section>
 
@@ -286,7 +274,14 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
           <section className="bsec">
             <h3>{t("Cameras", "الكاميرات")}</h3>
             {reg ? (
-              <CameraFeed photo={live.photo} detections={live.detections} privacy={photoPrivacy(live.photo?.photo_id)} />
+              <CameraFeed
+                photo={live.photo}
+                detections={live.detections}
+                privacy={photoPrivacy(live.photo?.photo_id)}
+                wallBox={cameraWallBox}
+                rows={walls[0]?.rows ?? 4}
+                cols={walls[0]?.cols ?? 8}
+              />
             ) : (
               <p className="placeholder">{t("No camera on this building yet.", "لا توجد كاميرا على هذا المبنى بعد.")}</p>
             )}

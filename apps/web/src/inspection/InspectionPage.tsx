@@ -8,6 +8,7 @@ import { CoreError, core } from "../api/core";
 import Brand from "../Brand";
 import { CORE_WS } from "../config";
 import { LangSwitch, useT } from "../i18n";
+import { WALL_NAMES_AR } from "../names";
 import { DAMAGE_FAMILIES, FAMILY_ORDER, familyOf } from "../twin/damage";
 import type { Finding, Inspection, Registry, WorkOrderDraft } from "../types/contracts";
 import { ESCALATION_NAMES_AR, ESCALATION_NAMES_EN, SEVERITY_NAMES_AR, SEVERITY_NAMES_EN } from "../types/contracts";
@@ -172,7 +173,7 @@ export default function InspectionPage({ inspectionId, onBack }: Props) {
           <section className="iview">
             <div className="ivhead">
               <span>
-                {wall ? `${wall.name} · ${wall.width_m} × ${wall.height_m} ${t("m", "م")}` : inspection.wall_id}
+                {wall ? `${ar ? WALL_NAMES_AR[wall.id] ?? wall.name : wall.name} · ${wall.width_m} × ${wall.height_m} ${t("m", "م")}` : inspection.wall_id}
                 {capture ? ` · ${t("photo", "صورة")} ${when(capture.captured_at)}` : ""}
                 {capture?.scale === "relative" ? t(" · relative scale", " · قياس نسبي") : ""}
               </span>
@@ -193,7 +194,7 @@ export default function InspectionPage({ inspectionId, onBack }: Props) {
             <Legend findings={inspection.findings} />
             <p className="inote">
               {ar
-                ? `النتائج مخرجات نموذج (صورة ${capture?.provenance ?? "model_output"}، الكاشف ${inspection.findings[0]?.model ?? "غير متاح"}). أوزان الأولوية مفترضة. أوامر العمل مسودات تحتاج فحصاً ميدانياً.`
+                ? `النتائج من نموذج الكشف (${inspection.findings[0]?.model ?? "غير متاح"}). أوزان الأولوية مفترضة. أوامر العمل مسودات تحتاج فحصاً ميدانياً.`
                 : `Findings are model output (${capture?.provenance ?? "model_output"} photo, detector ${inspection.findings[0]?.model ?? "n/a"}). Priority weights are ASSUMED. Work orders are drafts that need a field check.`}
             </p>
           </section>
@@ -239,7 +240,7 @@ export default function InspectionPage({ inspectionId, onBack }: Props) {
         </main>
       </div>
 
-      <PrintReport inspection={inspection} title={title} wallLabel={wall?.name ?? inspection.wall_id} wall={wall} imageUrl={imageUrl} />
+      <PrintReport inspection={inspection} title={title} wallLabel={wall ? (ar ? WALL_NAMES_AR[wall.id] ?? wall.name : wall.name) : inspection.wall_id} wall={wall} imageUrl={imageUrl} />
     </div>
   );
 }

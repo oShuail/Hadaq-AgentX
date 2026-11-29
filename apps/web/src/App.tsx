@@ -38,6 +38,7 @@ import type { SensorSpec, WallSpec } from "./types/contracts";
 import registry from "../../../contracts/building_b01.json";
 import { RISK_COLORS, type WallLayer, moistureColor, peakMoisture } from "./twin/colors";
 import { damageZoneColors } from "./twin/damage";
+import { loadColor } from "./sim/hazards";
 
 // Where the wall face sits in the fixed camera's photo (registry camera entry), for the zone grid on the damage map.
 const CAMERA_WALL_BOX: number[] | null = (registry as { cameras?: { wall_bbox_px?: number[] }[] }).cameras?.[0]?.wall_bbox_px ?? null;
@@ -128,7 +129,11 @@ export default function App() {
   const [forecastHour, setForecastHour] = useState<number | null>(null);
 
   // the Simulation tab: its run colours the wall while the tab is open
-  const disaster = useDisasterSim();
+  const damagedZones = useMemo(
+    () => Object.fromEntries((live.damageReport?.report.items ?? []).map((i) => [i.zone_id, i.damage_type])),
+    [live.damageReport],
+  );
+  const disaster = useDisasterSim(damagedZones);
   // human in the loop: the agent's actions, the engineer's and the site manager's decisions and notifications
   const approvals = useApprovals();
   const simActive = tab === "simulation" && disaster.status === "done" && !!disaster.result;
@@ -138,7 +143,10 @@ export default function App() {
       const run = disaster.result;
       const h = disaster.hour;
       return Object.fromEntries(
-        Object.keys(run.zones).map((zone) => [zone, moistureColor(h === null ? (peakMoisture(run, zone) ?? 0) : (run.zones[zone]?.[h] ?? 0))]),
+        Object.keys(run.zones).map((zone) => [
+          zone,
+          loadColor(disaster.info?.hazard ?? "rain", h === null ? (peakMoisture(run, zone) ?? 0) : (run.zones[zone]?.[h] ?? 0), moistureColor),
+        ]),
       );
     }
     if (layer === "damage") return damageZoneColors(live.damageReport?.report ?? null);
@@ -148,7 +156,7 @@ export default function App() {
     const at = (zone: string) =>
       forecast.baseline && forecastHour !== null ? (run.zones[zone]?.[forecastHour] ?? 0) : (peakMoisture(run, zone) ?? 0);
     return Object.fromEntries(Object.keys(run.zones).map((zone) => [zone, moistureColor(at(zone))]));
-  }, [layer, live.risk, live.damageReport, sim, forecast.baseline, forecastHour, simActive, disaster.result, disaster.hour]);
+  }, [layer, live.risk, live.damageReport, sim, forecast.baseline, forecastHour, simActive, disaster.result, disaster.hour, disaster.info]);
 
   // boxes on the zones the run puts above critical (the six worst)
   const simAttention = useMemo(

@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { api } from "../api/client";
 import { useT } from "../i18n";
-import type { ChatResponse } from "../types/contracts";
+import type { ChatDamage, ChatResponse } from "../types/contracts";
 import AnswerText from "./AnswerText";
 import DamageCards from "./DamageCards";
 
@@ -40,6 +40,17 @@ export default function AgentChat({ buildingId, onZone }: { buildingId: string; 
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [evidence, setEvidence] = useState<{ id: string; body: string } | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+
+  // the damage report as a PDF on the device (the PDF code loads only when it is needed)
+  const savePdf = (damage: ChatDamage) => {
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    import("./reportPdf")
+      .then((m) => m.downloadDamageReport(damage, { ar, buildingId, buildingName: buildingId === "B01" ? t("Qasr Salwa (B01)", "قصر سلوى (B01)") : buildingId }))
+      .catch((err) => console.error("PDF failed", err))
+      .finally(() => setPdfBusy(false));
+  };
 
   const send = async (text: string) => {
     if (!text.trim() || busy) return;
@@ -88,7 +99,12 @@ export default function AgentChat({ buildingId, onZone }: { buildingId: string; 
                     onZone={onZone}
                     onEvidence={openEvidence}
                     reportSent={m.response?.needs_approval}
-                    onReport={() => send(ar ? REPORT_AR : REPORT_EN)}
+                    pdfBusy={pdfBusy}
+                    onReport={() => {
+                      send(ar ? REPORT_AR : REPORT_EN);
+                      savePdf(damage);
+                    }}
+                    onPdf={() => savePdf(damage)}
                   />
                   <details className="fulltext">
                     <summary>{t("Full answer text", "النص الكامل للإجابة")}</summary>

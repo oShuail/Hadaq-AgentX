@@ -20,7 +20,7 @@ export default function SensorDemoPanel({ demo }: { demo: ReturnType<typeof useS
   const { t } = useT();
   const x = (seconds: number) => 28 + (seconds / DEMO_DURATION) * 292;
   const y = (value: number) => 112 - value;
-  const reading = (id: string, digits = 1) => demo.readings[id]?.value.toFixed(digits) ?? "—";
+  const reading = (id: string, digits = 1) => demo.readings[id]?.value.toFixed(digits) ?? "-";
 
   return (
     <section className="sensor-demo" aria-label={t("Two-minute sensor simulation", "محاكاة الحساسات لدقيقتين")}>
@@ -54,8 +54,22 @@ export default function SensorDemoPanel({ demo }: { demo: ReturnType<typeof useS
         <span>{t("Humidity", "الرطوبة الجوية")} <b dir="ltr">{reading("B01-S03")} %RH</b></span>
         <span>{t("Temperature", "الحرارة")} <b dir="ltr">{reading("B01-S02")} °C</b></span>
         <span>{t("Crack S06", "الشق S06")} <b dir="ltr">{reading("B01-S06", 3)} mm</b></span>
-        <span>{t("S04 status", "حالة S04")} <b>{demo.readings["B01-S04"]?.status ?? demo.readings["B01-S04"]?.quality ?? "—"}</b></span>
+        <span>{t("S04 status", "حالة S04")} <b>{statusText(demo.readings["B01-S04"]?.status ?? demo.readings["B01-S04"]?.quality, t)}</b></span>
       </div>
     </section>
   );
+}
+
+const STATUS: Record<string, [string, string]> = {
+  ok: ["OK", "سليم"],
+  good: ["OK", "سليم"],
+  suspect: ["Suspect", "مشكوك"],
+  fault: ["Fault", "عطل"],
+  stale: ["Stale", "متوقف"],
+  no_data: ["No data", "لا بيانات"],
+};
+
+function statusText(s: string | undefined, t: (en: string, ar: string) => string): string {
+  if (!s) return "-";
+  return STATUS[s] ? t(...STATUS[s]) : s;
 }

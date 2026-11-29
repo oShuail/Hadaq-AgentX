@@ -5,6 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { core } from "../api/core";
 import type { SimulationResult } from "../types/contracts";
+import { runHazard } from "../sim/hazards";
+import { loadWeek } from "../sim/weather";
+import registry from "../../../../contracts/building_b01.json";
+
+const WALL = registry.walls[0];
 
 export interface Forecast {
   status: "idle" | "running" | "done" | "failed";
@@ -41,6 +46,16 @@ export function useForecast(enabled: boolean): Forecast {
     Promise.all([core.simulate("baseline", weather), core.simulate("drainage_fixed", weather)])
       .then(([a, b]) => Promise.all([finished(a.run_id), finished(b.run_id)]))
       .then(([baseline, drained]) => setState({ status: "done", baseline, drained, error: null }))
+      // core down: the browser's rain model on the same Open-Meteo week
+      .catch(() =>
+        loadWeek().then((week) => {
+          const wall = { buildingId: "B01", wallId: WALL.id, rows: WALL.rows, cols: WALL.cols, facingDeg: WALL.azimuth_deg, damaged: {} };
+          const label = `${week.source} · ${week.days[0]?.date ?? ""} / ${week.days[week.days.length - 1]?.date ?? ""}`;
+          const baseline = { ...runHazard("rain", week.hours, wall, { label }), weather_provenance: "forecast" as const };
+          const drained = { ...runHazard("rain", week.hours, wall, { label, drained: true }), weather_provenance: "forecast" as const };
+          setState({ status: "done", baseline, drained, error: null });
+        }),
+      )
       .catch((e: unknown) => setState((s) => ({ ...s, status: "failed", error: e instanceof Error ? e.message : String(e) })))
       .finally(() => {
         busy.current = false;

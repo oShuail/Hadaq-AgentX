@@ -66,7 +66,7 @@ export default function InspectionLinks({ buildingId, onOpen, limit = 3 }: Props
           <li key={i.inspection_id}>
             <button onClick={() => onOpen(i.inspection_id)}>
               <span className="iltitle">
-                {t("Wall", "الجدار")} {i.wall_id} · {date(i.started_at, { dateStyle: "medium" })}
+                {t("Wall", "الجدار")} <bdi>{i.wall_id}</bdi> · <bdi>{date(i.started_at, { dateStyle: "medium" })}</bdi>
                 {worst && <span className={`esc esc-${worst}`}>{(ar ? ESCALATION_NAMES_AR : ESCALATION_NAMES_EN)[worst]}</span>}
               </span>
               <span className="muted">

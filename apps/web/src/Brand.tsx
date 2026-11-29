@@ -6,7 +6,6 @@ export default function Brand({ title, subtitle }: { title: string; subtitle?: s
     <div className="brand">
       <div className="mark">
         <span className="ar">حَدَق</span>
-        <span className="en">HADAQ</span>
         <VersionTag />
       </div>
       <div className="titles">

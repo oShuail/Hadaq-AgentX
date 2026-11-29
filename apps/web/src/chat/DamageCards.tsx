@@ -16,7 +16,9 @@ interface Props {
   damage: ChatDamage;
   onZone?: (zoneId: string) => void;
   onEvidence?: (id: string) => void;
-  onReport?: () => void; // ask the agent to send the damage report to the expert
+  onReport?: () => void; // ask the agent to send the damage report to the expert (and save the PDF)
+  onPdf?: () => void; // save the PDF again
+  pdfBusy?: boolean;
   reportSent?: boolean;
 }
 
@@ -29,13 +31,12 @@ function steps(text: string, ar: boolean): string[] {
     .map((s) => (ar ? s : s[0].toUpperCase() + s.slice(1)));
 }
 
-export default function DamageCards({ damage, onZone, onEvidence, onReport, reportSent }: Props) {
+export default function DamageCards({ damage, onZone, onEvidence, onReport, onPdf, pdfBusy, reportSent }: Props) {
   const { t, ar } = useT();
   const [open, setOpen] = useState<string | null>(damage.items[0]?.detection_id ?? null);
   const counts = (["high", "medium", "low"] as const)
     .map((p) => ({ p, n: damage.items.filter((i) => i.priority === p).length }))
     .filter((c) => c.n);
-  const simulated = damage.provenance === "synthetic";
 
   return (
     <div className="dcards">
@@ -51,7 +52,6 @@ export default function DamageCards({ damage, onZone, onEvidence, onReport, repo
               {n} {ar ? PRIORITY_AR[p] : PRIORITY_EN[p].toLowerCase()}
             </span>
           ))}
-          {simulated && <span className="dtag">{t("simulated photo", "صورة محاكاة")}</span>}
         </span>
       </div>
 
@@ -70,11 +70,19 @@ export default function DamageCards({ damage, onZone, onEvidence, onReport, repo
       ))}
 
       {onReport && !reportSent && (
-        <button className="dreport" onClick={onReport}>
+        <button className="dreport" onClick={onReport} disabled={pdfBusy}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M22 2L11 13M22 2l-7 20-4-9-9-4z" />
           </svg>
-          {t("Send the damage report to the expert", "أرسل تقرير التلف للمختص")}
+          {pdfBusy ? t("Preparing the PDF…", "جاري تجهيز ملف PDF…") : t("Send the damage report to the expert", "أرسل تقرير التلف للمختص")}
+        </button>
+      )}
+      {onPdf && reportSent && (
+        <button className="dpdf" onClick={onPdf} disabled={pdfBusy}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+          </svg>
+          {pdfBusy ? t("Preparing the PDF…", "جاري تجهيز ملف PDF…") : t("Download the report (PDF)", "تنزيل التقرير PDF")}
         </button>
       )}
     </div>
@@ -144,8 +152,8 @@ function DamageCard(p: {
 
       <div className="dstats">
         {confidence !== null && (
-          <span className="dconf" title={t("Detector confidence", "ثقة الكاشف")}>
-            <span className="lbl">{t("Confidence", "الثقة")}</span>
+          <span className="dconf" title={t("How sure the detection model is that this damage is really here", "مدى تأكد نموذج الكشف أن هذا التلف موجود فعلاً")}>
+            <span className="lbl">{t("AI certainty", "ثقة الكشف")}</span>
             <span className="bar"><i style={{ width: `${confidence}%` }} /></span>
             <b dir="ltr">{confidence}%</b>
           </span>

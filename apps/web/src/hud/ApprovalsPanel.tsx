@@ -101,7 +101,7 @@ export default function ApprovalsPanel({ approvals, onOpen }: Props) {
                     <small className="muted"> · {p.source}</small>
                   </td>
                   <td>{p.approvers.length ? p.approvers.map(roleName).join(t(" then ", " ثم ")) : <span className="auto-tag">{t("automatic", "تلقائي")}</span>}</td>
-                  <td>{p.notify.map(roleName).join(ar ? "، " : ", ") || "—"}</td>
+                  <td>{p.notify.map(roleName).join(ar ? "، " : ", ") || "-"}</td>
                 </tr>
               ))}
             </tbody>

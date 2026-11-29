@@ -849,9 +849,12 @@ button.dmore { justify-self: start; display: inline-flex; align-items: center; g
 .sim-result-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .simpanel button:disabled { opacity: 0.55; cursor: not-allowed; }
 
-/* The side panel reads a size smaller so a whole tab fits on a laptop screen */
-.tower-panel-body { zoom: 0.9; }
-.tower-panel { max-height: calc(100% - 120px); }
+/* Every menu reads a size smaller so it fits a laptop screen (zoom scales text, padding and icons together; the map,
+   the 3D labels and the weather layer keep their size). The side panel's body is a step smaller again. */
+.hud .tower, .hud .tower-tr, .hud .sunclock, .hud .forecast-card, .bell-pop, .note-toast, .toast { zoom: 0.85; }
+.tower-panel-body { zoom: 0.94; }
+.tower-panel { max-height: calc(100% - 110px); }
+.bpage .topbar, .bpage-side { zoom: 0.88; }
 
 /* Weather over the whole map while a simulation plays (hud/WeatherFx.tsx) */
 .weather-fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }

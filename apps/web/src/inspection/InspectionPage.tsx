@@ -1,6 +1,7 @@
 // The conservator's review page (O4), /inspection/<id>: the rectified photo with numbered marks, the urgent banner
 // with DGDA's action text, one row per finding (Accept, Correct, Reject), Approve and Print. Reloads on the core's
 // live messages for this inspection. The printed report is its own block (print only) and shows every correction.
+import { friendlyError } from "../api/errors";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 
 import { connectLive } from "../api/client";
@@ -65,7 +66,7 @@ export default function InspectionPage({ inspectionId, onBack }: Props) {
           setError(
             e instanceof CoreError && e.status === 404
               ? t("There is no inspection with this id", "ما فيه فحص بهذا الرقم")
-              : `${t("The server did not answer:", "الخادم ما رد:")} ${(e as Error).message}`,
+              : friendlyError(e),
           ),
         ),
     [inspectionId, t],
@@ -111,7 +112,7 @@ export default function InspectionPage({ inspectionId, onBack }: Props) {
       setApproveError(
         e instanceof CoreError && e.status === 409
           ? t("Review every finding first", "راجع كل النتائج أولاً")
-          : `${t("Not approved:", "ما تم الاعتماد:")} ${(e as Error).message}`,
+          : `${t("Not approved:", "ما تم الاعتماد:")} ${friendlyError(e)}`,
       );
     } finally {
       setApproving(false);

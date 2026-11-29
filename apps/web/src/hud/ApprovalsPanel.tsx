@@ -1,6 +1,7 @@
 // The Approvals tab (owner: Omar): human in the loop. What waits for the person looking at the dashboard (the
 // conservation engineer or the site manager), what waits for the other one, what the agent did on its own, the
 // decisions so far, and the policy itself (contracts/approval_policy.json, from DGDA's answers Q4, Q7, Q11, Q14).
+import { friendlyError } from "../api/errors";
 import { useState } from "react";
 
 import { CORE_URL } from "../config";
@@ -164,7 +165,7 @@ function Card({
     try {
       await approvals.decide(a, decision, note);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }

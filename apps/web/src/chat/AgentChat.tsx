@@ -1,4 +1,5 @@
 // Chat with the Orchestrator (owner: Omar). Evidence chips open the record behind each number.
+import { friendlyError } from "../api/errors";
 import { useState } from "react";
 
 import { api } from "../api/client";
@@ -6,6 +7,7 @@ import { useT } from "../i18n";
 import type { ChatDamage, ChatResponse } from "../types/contracts";
 import AnswerText from "./AnswerText";
 import DamageCards from "./DamageCards";
+import { localChat } from "./localAgent";
 
 type Message = { role: "user" | "agent"; text: string; response?: ChatResponse };
 
@@ -60,8 +62,10 @@ export default function AgentChat({ buildingId, onZone }: { buildingId: string; 
     try {
       const response = await api.chat(text, buildingId);
       setMessages((m) => [...m, { role: "agent", text: response.answer, response }]);
-    } catch (err) {
-      setMessages((m) => [...m, { role: "agent", text: `${t("Agent unreachable:", "الوكيل غير متاح:")} ${String(err)}` }]);
+    } catch {
+      // the agents service is down: the built-in answer (chat/localAgent.ts)
+      const response = localChat(text);
+      setMessages((m) => [...m, { role: "agent", text: response.answer, response }]);
     } finally {
       setBusy(false);
     }
@@ -71,7 +75,7 @@ export default function AgentChat({ buildingId, onZone }: { buildingId: string; 
     try {
       setEvidence({ id, body: JSON.stringify(await api.evidence(id), null, 2) });
     } catch (err) {
-      setEvidence({ id, body: String(err) });
+      setEvidence({ id, body: friendlyError(err) });
     }
   };
 

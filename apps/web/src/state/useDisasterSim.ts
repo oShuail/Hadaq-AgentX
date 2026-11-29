@@ -4,6 +4,7 @@
 // Rain goes through the core (the moisture model of the simulation service, which also counts approved findings) when
 // the core is up, else the in-browser rain model; sand and heat always run in the browser (sim/hazards.ts).
 // Every model has ASSUMED parameters: it ranks zones, it does not predict collapse.
+import { friendlyError } from "../api/errors";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { core } from "../api/core";
@@ -174,7 +175,7 @@ export function useDisasterSim(damaged: DamagedZones = {}): DisasterSim {
           finish(runHazard(spec.hazard, seriesFor(spec), wall(), { label: i.titleAr }), null, i);
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        setError(friendlyError(e));
         setStatus("failed");
       } finally {
         busy.current = false;
@@ -200,7 +201,7 @@ export function useDisasterSim(damaged: DamagedZones = {}): DisasterSim {
       const drainedRun = worst.h === "rain" && compare ? runHazard("rain", w.hours, wall(), { label, drained: true }) : null;
       finish(worst.r, drainedRun, { hazard: worst.h, titleEn: "Next week's forecast", titleAr: "توقعات الأسبوع القادم", fromForecast: true });
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
       setStatus("failed");
     } finally {
       busy.current = false;

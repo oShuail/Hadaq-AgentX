@@ -1,3 +1,4 @@
+import { friendlyError } from "../api/errors";
 import { useEffect, useState } from "react";
 
 import { api } from "../api/client";
@@ -39,7 +40,7 @@ export function useSensorDemo(buildingId: string, readings: Record<string, Senso
       const next = await api.startSensorRun(buildingId);
       setSamples([]);
       setStatus(next);
-    } catch (err) { setError(`Could not start the live feed: ${String(err)}`); }
+    } catch (err) { setError(friendlyError(err)); }
   };
   const reset = async () => {
     setError("");
@@ -47,7 +48,7 @@ export function useSensorDemo(buildingId: string, readings: Record<string, Senso
       const next = await api.stopSensorRun(buildingId);
       setSamples([]);
       setStatus(next);
-    } catch (err) { setError(`Could not reset the live feed: ${String(err)}`); }
+    } catch (err) { setError(friendlyError(err)); }
   };
 
   return { active: status?.running ?? false, available: status?.available ?? false,

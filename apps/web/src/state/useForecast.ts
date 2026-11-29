@@ -1,6 +1,7 @@
 // The next 7 days (O6): two simulations through the core on the same forecast, the wall as it is and with the
 // drainage fixed. The core forwards them to the simulation service (:8200), which counts the approved findings
 // (coupling) and falls back to a cached forecast, the real 2023 storm, then a synthetic storm when offline.
+import { friendlyError } from "../api/errors";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { core } from "../api/core";
@@ -56,7 +57,7 @@ export function useForecast(enabled: boolean): Forecast {
           setState({ status: "done", baseline, drained, error: null });
         }),
       )
-      .catch((e: unknown) => setState((s) => ({ ...s, status: "failed", error: e instanceof Error ? e.message : String(e) })))
+      .catch((e: unknown) => setState((s) => ({ ...s, status: "failed", error: friendlyError(e) })))
       .finally(() => {
         busy.current = false;
       });

@@ -1,5 +1,6 @@
 // One finding in the review list: what the agent found, why it ranks where it does, the evidence a look-alike needs,
 // and the conservator's three actions: Accept, Correct (type and severity), Reject.
+import { friendlyError } from "../api/errors";
 import { useState } from "react";
 
 import { CoreError, core } from "../api/core";
@@ -44,7 +45,7 @@ export default function FindingRow({ n, finding: f, selected, locked, onSelect, 
           ? t("The inspection is approved; it cannot be changed", "الفحص معتمد، لا يمكن التعديل")
           : status === 403
             ? t("Only the conservation engineer can review", "المراجعة لمهندس الترميم فقط")
-            : `${t("The request failed:", "ما وصل الطلب:")} ${(e as Error).message}`,
+            : `${t("The request failed:", "ما وصل الطلب:")} ${friendlyError(e)}`,
       );
     } finally {
       setBusy(false);

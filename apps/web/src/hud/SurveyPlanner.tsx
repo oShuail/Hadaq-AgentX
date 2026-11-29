@@ -1,5 +1,6 @@
 // The site manager plans the photo rounds (owner: Turki): the surveys and how far each is, and a form for a new one
 // (POST /api/v2/surveys). The surveyor app gets new surveys from GET /api/v2/surveys?assignee=<surveyor>.
+import { friendlyError } from "../api/errors";
 import { type FormEvent, useEffect, useState } from "react";
 
 import { connectLive } from "../api/client";
@@ -92,7 +93,7 @@ export default function SurveyPlanner() {
       setOpen(false);
       load();
     } catch (err) {
-      setMessage({ ok: false, text: err instanceof Error ? err.message : String(err) });
+      setMessage({ ok: false, text: friendlyError(err) });
     } finally {
       setBusy(false);
     }

@@ -1,5 +1,6 @@
 // Scenario panel (owner: Saleh). Buttons publish the same events a real trigger would.
 // Open on a phone during the demo: http://<laptop-ip>:5173/?panel=1
+import { friendlyError } from "../api/errors";
 import { useState } from "react";
 
 import { api } from "../api/client";
@@ -24,7 +25,7 @@ export default function ScenarioPanel({ buildingId, compact = false }: { buildin
       await api.postEvent({ type, building_id: buildingId, payload: payload ?? {} });
       setStatus(t(`${type} sent`, `أُرسل ${type}`));
     } catch (err) {
-      setStatus(`${t("Failed:", "فشل:")} ${String(err)}`);
+      setStatus(friendlyError(err));
     }
   };
 
@@ -33,7 +34,7 @@ export default function ScenarioPanel({ buildingId, compact = false }: { buildin
       const { run_id } = await api.runSimulation(buildingId);
       setStatus(t(`Simulation ${run_id} running`, `المحاكاة ${run_id} قيد التشغيل`));
     } catch (err) {
-      setStatus(`${t("Failed:", "فشل:")} ${String(err)}`);
+      setStatus(friendlyError(err));
     }
   };
 

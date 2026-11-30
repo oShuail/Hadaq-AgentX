@@ -9,6 +9,7 @@ import { SITE } from "../config";
 import { makeProjection } from "../site/projection";
 import { type FocusPlacement, WallOverlay, loadFocusModel } from "../twin3d/focus";
 import type { AttentionItem } from "../twin/WallZones";
+import type { ProblemItem } from "../twin/problems";
 import type { WallSpec } from "../types/contracts";
 import { st } from "../twin3d/sceneLang";
 
@@ -18,6 +19,9 @@ interface Props {
   buildingId: string;
   zoneColors: Record<string, string>;
   attention: AttentionItem[];
+  problems: ProblemItem[];
+  /** the page language, so the problem words re-draw on the switch */
+  lang: string;
   selectedZone: string | null;
   onSelectZone: (zoneId: string) => void;
 }
@@ -94,9 +98,10 @@ export default function ModelViewer(props: Props) {
       const overlay = new WallOverlay(wall, propsRef.current.buildingId, place);
       overlay.setVisible(true);
       overlay.setColors(propsRef.current.zoneColors);
-      overlay.setAttention(propsRef.current.attention);
+      overlay.setAttention(propsRef.current.attention, { labelBelow: true });
+      overlay.setProblems(propsRef.current.problems);
       overlay.highlight(propsRef.current.selectedZone);
-      scene.add(overlay.group, overlay.attentionGroup);
+      scene.add(overlay.group, overlay.attentionGroup, overlay.problemsGroup);
       overlayRef.current = overlay;
     }
     // Start in front of the main facade, a little to its left, looking at the wall.
@@ -160,6 +165,7 @@ export default function ModelViewer(props: Props) {
       ro.disconnect();
       controls.dispose();
       overlayRef.current?.setAttention([]);
+      overlayRef.current?.setProblems([]);
       overlayRef.current = null;
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
@@ -172,7 +178,8 @@ export default function ModelViewer(props: Props) {
   }, [props.url]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => overlayRef.current?.setColors(props.zoneColors), [props.zoneColors]);
-  useEffect(() => overlayRef.current?.setAttention(props.attention), [props.attention]);
+  useEffect(() => overlayRef.current?.setAttention(props.attention, { labelBelow: true }), [props.attention, props.lang]);
+  useEffect(() => overlayRef.current?.setProblems(props.problems), [props.problems, props.lang]);
   useEffect(() => overlayRef.current?.highlight(props.selectedZone), [props.selectedZone]);
 
   return (

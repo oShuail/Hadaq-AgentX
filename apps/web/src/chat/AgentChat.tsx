@@ -35,7 +35,7 @@ const SUGGESTIONS_AR = [
 const REPORT_EN = "Prepare the damage report for expert review";
 const REPORT_AR = "جهّز تقرير التلف لمراجعة المختص";
 
-export default function AgentChat({ buildingId, onZone }: { buildingId: string; onZone?: (zoneId: string) => void }) {
+export default function AgentChat({ buildingId, onZone, onAnswer }: { buildingId: string; onZone?: (zoneId: string) => void; onAnswer?: () => void }) {
   const { t, ar } = useT();
   const SUGGESTIONS = ar ? SUGGESTIONS_AR : SUGGESTIONS_EN;
   const [messages, setMessages] = useState<Message[]>([]);
@@ -67,6 +67,7 @@ export default function AgentChat({ buildingId, onZone }: { buildingId: string; 
       const response = localChat(text);
       setMessages((m) => [...m, { role: "agent", text: response.answer, response }]);
     } finally {
+      onAnswer?.();
       setBusy(false);
     }
   };

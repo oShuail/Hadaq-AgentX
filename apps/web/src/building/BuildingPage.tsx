@@ -1,7 +1,10 @@
 // A building's own twin page (owner: Omar), opened from the map at /building/<id>: the building in 3D,
 // the condition of every wall zone, live sensors, cameras, activity and the agent. Buildings without a
 // registry in contracts/ yet (twins.ts `registered: false`) show the same layout with placeholders.
-import { useState } from "react";
+// The wall's problems (moisture, cracks, erosion) are always on the 3D model; the risk (badge, Risk layer, attention
+// boxes, zones to watch) stays hidden until the agent has answered a question in the chat, so the demo shows the
+// agent finding it.
+import { useEffect, useMemo, useState } from "react";
 
 import Brand from "../Brand";
 import AgentChat from "../chat/AgentChat";
@@ -13,7 +16,7 @@ import SensorList from "../panel/SensorList";
 import type { LiveState } from "../state/useLive";
 import { ATTENTION_COLORS, type AttentionItem } from "../twin/WallZones";
 import { RISK_COLORS, type WallLayer, moistureColor, peakMoisture } from "../twin/colors";
-import { DAMAGE_FAMILIES, FAMILY_ORDER, familyOf } from "../twin/damage";
+import { PROBLEM_KINDS, PROBLEM_ORDER, problemIconSvg, problemItems, problemZoneColors } from "../twin/problems";
 import { type TwinDef, twinName, twinTitle } from "../twins";
 import type { RiskLevel, SensorSpec, WallSpec } from "../types/contracts";
 import DamageMap from "./DamageMap";
@@ -38,8 +41,26 @@ interface Props {
 
 const LEVELS: RiskLevel[] = ["low", "medium", "high", "very_high"];
 
-export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneColors, attention, layer, setLayer, cameraWallBox, onBack, onOpenInspection }: Props) {
-  const { t, ar } = useT();
+export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneColors: mapZoneColors, attention: allAttention, layer, setLayer, cameraWallBox, onBack, onOpenInspection }: Props) {
+  const { t, ar, lang } = useT();
+  // risk stays hidden until the agent answers once on this page (reset each time the page opens)
+  const [riskShown, setRiskShown] = useState(false);
+  const [revealNote, setRevealNote] = useState(false);
+  useEffect(() => {
+    if (!riskShown && layer === "risk") setLayer("damage");
+  }, [riskShown, layer, setLayer]);
+  useEffect(() => {
+    if (!revealNote) return;
+    const id = window.setTimeout(() => setRevealNote(false), 5000);
+    return () => window.clearTimeout(id);
+  }, [revealNote]);
+  const revealRisk = () => {
+    if (riskShown) return;
+    setRiskShown(true);
+    setLayer("risk");
+    if (allAttention.length) setRevealNote(true);
+  };
+  const attention = riskShown ? allAttention : [];
   const riskName = (l: RiskLevel) => (ar ? RISK_NAMES[l].ar : RISK_NAMES[l].en);
   const [zone, setZone] = useState<string | null>(null);
   const reg = twin.registered;
@@ -47,14 +68,24 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
   const worst = reg
     ? live.risk.reduce<RiskLevel | null>((acc, r) => (acc === null || LEVELS.indexOf(r.level) > LEVELS.indexOf(acc) ? r.level : acc), null)
     : null;
-  const zoneRisk = zone ? live.risk.find((r) => r.zone_id === zone) : undefined;
+  const zoneRisk = zone && riskShown ? live.risk.find((r) => r.zone_id === zone) : undefined;
   const zoneMoisture = zone && live.simulation ? peakMoisture(live.simulation, zone) : undefined;
   const zoneSensors = zone ? sensors.filter((s) => s.zone_id === zone) : [];
   const hasReadings = sensors.some((s) => live.readings[s.id] !== undefined);
   const flagged = new Map(attention.map((a) => [a.zoneId, a]));
-  const damageItems = reg ? live.damageReport?.report.items ?? [] : [];
+  const damageItems = useMemo(() => (reg ? live.damageReport?.report.items ?? [] : []), [reg, live.damageReport]);
   const zoneDamage = zone ? damageItems.filter((d) => d.zone_id === zone) : [];
-  const damageFamilies = FAMILY_ORDER.filter((f) => damageItems.some((d) => familyOf(d.damage_type) === f));
+  const wallId = walls[0]?.id ?? "W01";
+  const problems = useMemo(
+    () => (reg ? problemItems(twin.id, wallId, damageItems, live.detections, live.events, live.simulation) : []),
+    [reg, twin.id, wallId, damageItems, live.detections, live.events, live.simulation],
+  );
+  const problemKinds = PROBLEM_ORDER.filter((k) => problems.some((p) => p.kinds.includes(k)));
+  // the Damage layer paints the same problems the 3D markers show
+  const zoneColors = useMemo(
+    () => (layer === "damage" ? problemZoneColors(problems) : mapZoneColors),
+    [layer, problems, mapZoneColors],
+  );
   const photoPrivacy = (photoId: string | undefined): PhotoPrivacy | null =>
     (live.events.find((e) => e.type === "new_photo" && e.payload.photo_id === photoId)?.payload.privacy as PhotoPrivacy | undefined) ?? null;
 
@@ -88,6 +119,8 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
               buildingId={twin.id}
               zoneColors={zoneColors}
               attention={attention}
+              problems={problems}
+              lang={lang}
               selectedZone={zone}
               onSelectZone={setZone}
             />
@@ -106,12 +139,18 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
               </p>
             </div>
           )}
+          {revealNote && (
+            <div className="risk-reveal" role="status">
+              <i />
+              {t(`The agent marked ${allAttention.length} zones at risk`, `حدّد الوكيل ${allAttention.length} مناطق خطرة على الجدار`)}
+            </div>
+          )}
         </section>
 
         <aside className="bpage-side">
           <div className="panel-head">
             <h2>{ar ? twinName(twin, true) : twinTitle(twin)}</h2>
-            {worst ? (
+            {worst && riskShown ? (
               <span className="badge" style={{ borderColor: RISK_COLORS[worst], color: RISK_COLORS[worst] }}>
                 {t("Risk:", "الخطورة:")} {riskName(worst)}
               </span>
@@ -131,7 +170,7 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
                 <div className="seg">
                   <button className={layer === "damage" ? "on" : ""} onClick={() => setLayer("damage")}>{t("Damage", "التلف")}</button>
                   <button className={layer === "moisture" ? "on" : ""} onClick={() => setLayer("moisture")}>{t("Moisture", "الرطوبة")}</button>
-                  <button className={layer === "risk" ? "on" : ""} onClick={() => setLayer("risk")}>{t("Risk", "الخطورة")}</button>
+                  {riskShown && <button className={layer === "risk" ? "on" : ""} onClick={() => setLayer("risk")}>{t("Risk", "الخطورة")}</button>}
                 </div>
               )}
             </div>
@@ -172,9 +211,10 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
             {reg && (
               <div className="legend small">
                 {layer === "damage" ? (
-                  damageFamilies.map((f) => (
-                    <span key={f}>
-                      <i className={DAMAGE_FAMILIES[f].dashed ? "dashed" : ""} style={{ background: DAMAGE_FAMILIES[f].color }} /> {ar ? DAMAGE_FAMILIES[f].labelAr : DAMAGE_FAMILIES[f].label}
+                  problemKinds.map((k) => (
+                    <span key={k} className="legend-problem" style={{ color: PROBLEM_KINDS[k].color }}>
+                      <span dangerouslySetInnerHTML={{ __html: problemIconSvg(k) }} />
+                      <span className="word">{ar ? PROBLEM_KINDS[k].ar : PROBLEM_KINDS[k].en}</span>
                     </span>
                   ))
                 ) : layer === "moisture" ? (
@@ -251,7 +291,7 @@ export default function BuildingPage({ twin, live, fallbackSensors, walls, zoneC
 
               <section className="bsec">
                 <h3>{t("Ask the agent", "اسأل الوكيل")}</h3>
-                <AgentChat buildingId={twin.id} />
+                <AgentChat buildingId={twin.id} onZone={setZone} onAnswer={revealRisk} />
               </section>
             </>
           )}

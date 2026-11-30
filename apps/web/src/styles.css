@@ -987,3 +987,76 @@ button.dmore { justify-self: start; display: inline-flex; align-items: center; g
 .sim-chip i { width: 8px; height: 8px; border-radius: 50%; }
 .sim-chip span { color: var(--t-muted); }
 .sim-all { justify-self: start; font-size: 11.5px; }
+
+/* ================================================================================================
+   Phones (<= 640 px): one compact top bar (brand + status, language, bell, layers), the tabs in one
+   row you swipe sideways, the panel as a bottom sheet, every tap target at least 36 px.
+   ================================================================================================ */
+@media (max-width: 640px) {
+  /* full size on phones: the desktop zoom (0.8) makes finger targets too small */
+  .hud .tower, .hud .tower-tr, .hud .sunclock, .hud .forecast-card, .bell-pop, .note-toast, .toast { zoom: 1; }
+  .hud { --edge: 8px; }
+  .tower-tl { top: calc(var(--edge) + env(safe-area-inset-top)); inset-inline: var(--edge); width: auto; }
+  .tower-tl .tower-body { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 7px 8px 8px; border-radius: 14px; }
+  .hud-brand { min-height: 36px; }
+  .hud-brand .ar { font-size: 25px; }
+
+  /* tabs: one row, swipe sideways, no wrapping under the status bar */
+  .hud-tabs {
+    display: flex; gap: 5px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+    scrollbar-width: none; margin-inline: -8px; padding-inline: 8px;
+    mask-image: linear-gradient(to left, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+  }
+  .hud-tabs::-webkit-scrollbar { display: none; }
+  .hud-tabs button { flex: none; min-height: 36px; padding: 6px 13px; font-size: 13px; white-space: nowrap; scroll-snap-align: start; }
+  .hud-tabs button:last-child:nth-child(odd) { grid-column: auto; }
+  .hud-tabs .tab-badge { margin-inline-start: 5px; }
+
+  /* status, language, bell and layers share the brand's row, at its other end */
+  .tower-tr {
+    top: calc(var(--edge) + env(safe-area-inset-top) + 7px); inset-inline-end: calc(var(--edge) + 8px);
+    flex-direction: row-reverse; align-items: center; gap: 6px;
+  }
+  .hud-status { align-items: center; gap: 6px; }
+  .hud-chip.conn { padding: 0; width: 22px; height: 36px; justify-content: center; font-size: 0; background: none; }
+  .hud .lang-switch { min-height: 36px; padding: 4px 10px; font-size: 12px; }
+  .hud .bell { width: 36px; height: 36px; }
+  .hud .layers-btn { min-height: 36px; padding: 4px 10px; gap: 6px; }
+  .hud .layers-btn .lbl, .hud .layers-btn .chev { display: none; }
+  .layers-menu { position: absolute; inset-inline-end: 0; top: 46px; width: min(240px, calc(100vw - 32px)); max-height: 60vh; }
+  .hud .layers-menu button { min-height: 36px; }
+  .bell-pop { position: fixed; top: calc(env(safe-area-inset-top) + 118px); inset-inline: 8px; width: auto; max-height: 65vh; }
+
+  /* the map's floating name cards and pinned sensor cards stay out of the way */
+  .twin-callout { visibility: hidden; }
+
+  /* the panel becomes a bottom sheet under the top bar */
+  .tower-panel {
+    inset-inline: 0; bottom: 0; width: auto; max-height: calc(100% - 124px - env(safe-area-inset-top));
+    border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5);
+  }
+  .tower-panel::before { content: ""; display: block; width: 38px; height: 4px; margin: 8px auto 0; border-radius: 4px; background: var(--t-line-hi); }
+  .tower-panel-head { padding: 6px 14px 8px; }
+  .tower-panel-head button { min-height: 36px; min-width: 36px; }
+  .tower-panel-body { padding: 2px 12px 14px; -webkit-overflow-scrolling: touch; }
+  .hud .tower-panel button { min-height: 34px; }
+
+  /* bottom: views button above a smaller sun clock, clear of the phone's home bar */
+  .sunclock { width: min(290px, calc(100% - 16px)); bottom: calc(var(--edge) + env(safe-area-inset-bottom)); }
+  .tower-bl { bottom: calc(132px + env(safe-area-inset-bottom)); }
+  .tower-bl .tower-body { width: calc(100vw - 16px); }
+  .about-pop { width: calc(100vw - 16px); max-height: 55vh; }
+  .forecast-card { bottom: calc(var(--edge) + 128px + env(safe-area-inset-bottom)); max-width: calc(100vw - 16px); }
+  .forecast-card .play .when { min-width: 0; }
+  .toast { max-width: calc(100vw - 24px); top: calc(env(safe-area-inset-top) + 124px); }
+
+  /* building page: a shorter 3D view so the wall condition shows without scrolling far */
+  .bpage { grid-template-rows: calc(52px + env(safe-area-inset-top)) 1fr; }
+  .bpage .topbar { height: auto; padding: env(safe-area-inset-top) 10px 0; gap: 10px; }
+  .bpage-main { grid-template-rows: 44vh auto; }
+  .bpage-view { padding: 8px; }
+  .bpage-side { padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); }
+  .bsec-head { flex-wrap: wrap; }
+  .facade-grid .cell { padding: 9px 0; font-size: 9.5px; }
+}

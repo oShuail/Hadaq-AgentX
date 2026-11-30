@@ -116,6 +116,43 @@ button.icon { width: 38px; height: 38px; display: grid; place-items: center; pad
 .twin-attention.high { background: rgba(192, 122, 122, 0.92); }
 .twin-attention.critical { background: rgba(163, 74, 74, 0.95); }
 
+/* Always-on problem pins on the building's 3D wall (twin/problems.ts): one pill per zone, a dot on the wall below it */
+/* the outer element is positioned by three's CSS2DRenderer (inline transform): animate only the inner one */
+.twin-problem { pointer-events: none; }
+.twin-problem .pin { display: flex; flex-direction: column; align-items: center; animation: problem-in 0.5s ease-out both; }
+.twin-problem .chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px 2px 6px; margin-bottom: 2px;
+  border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.4; white-space: nowrap; color: #fff;
+  background: color-mix(in srgb, var(--c) 82%, #1f1610); border: 1px solid rgba(255, 244, 226, 0.35);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.twin-problem .chip b { font-weight: 600; unicode-bidi: plaintext; }
+.twin-problem .dot {
+  width: 8px; height: 8px; border-radius: 50%; margin-top: 2px; background: var(--c);
+  box-shadow: 0 0 0 2px rgba(255, 244, 226, 0.8); animation: problem-pulse 2.4s ease-out infinite;
+}
+@keyframes problem-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes problem-pulse {
+  0% { box-shadow: 0 0 0 2px rgba(255, 244, 226, 0.8), 0 0 0 0 color-mix(in srgb, var(--c) 60%, transparent); }
+  70% { box-shadow: 0 0 0 2px rgba(255, 244, 226, 0.8), 0 0 0 9px transparent; }
+  100% { box-shadow: 0 0 0 2px rgba(255, 244, 226, 0.8), 0 0 0 0 transparent; }
+}
+/* the risk boxes arrive after the agent's answer: fade them in (opacity only, the transform belongs to three) */
+.twin-attention { animation: fade-in 0.6s ease-out both; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* "The agent marked N zones at risk", over the building view for a few seconds */
+.risk-reveal {
+  position: absolute; top: 28px; left: 50%; transform: translateX(-50%); z-index: 5;
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
+  font-size: 13px; font-weight: 600; color: #fff4e2; background: rgba(163, 74, 74, 0.94);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); animation: reveal-in 0.4s ease-out both;
+}
+.risk-reveal i { width: 8px; height: 8px; border-radius: 50%; background: #fff4e2; animation: problem-pulse 1.6s ease-out infinite; --c: #fff4e2; }
+@keyframes reveal-in { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.legend .legend-problem { font-weight: 600; }
+.legend .legend-problem .word { color: var(--muted); font-weight: 500; }
+
 /* ---------- Building twin / agent / activity (inside the panel) ---------- */
 .tower-panel .panel { display: flex; flex-direction: column; gap: 6px; padding-top: 14px; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

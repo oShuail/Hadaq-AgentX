@@ -14,6 +14,7 @@ import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 
 import { ATTENTION_COLORS, type AttentionItem } from "../twin/WallZones";
+import { PROBLEM_KINDS, type ProblemItem, problemIconSvg } from "../twin/problems";
 import type { WallSpec } from "../types/contracts";
 import type { Site } from "./siteData";
 
@@ -97,6 +98,7 @@ export class WallOverlay {
   zones = new Map<string, THREE.Mesh>();
   callouts = new THREE.Group();
   private attention = new THREE.Group();
+  private problems = new THREE.Group();
   private outlines = new Map<string, THREE.LineSegments>();
   private lineMaterials: LineMaterial[] = [];
 
@@ -138,6 +140,62 @@ export class WallOverlay {
 
   get attentionGroup() {
     return this.attention;
+  }
+
+  get problemsGroup() {
+    return this.problems;
+  }
+
+  /** Always-on markers of what is wrong in each zone (moisture, crack, erosion): a pin on the zone with an icon and
+   * one word per problem. Pins on neighbouring zones of the same row sit at different heights so they never overlap. */
+  setProblems(items: ProblemItem[]) {
+    for (const child of [...this.problems.children]) {
+      this.problems.remove(child);
+      if (child instanceof CSS2DObject) child.element.remove();
+    }
+    const { rows, cols, height_m } = this.wall;
+    const rowH = height_m / rows;
+    const colW = this.place.wallLength / cols;
+    const prefix = `${this.buildingId}-${this.wall.id}-`;
+    const [ox, oy] = this.place.out;
+    const [lx, ly] = this.place.left;
+    for (const item of items) {
+      const m = item.zoneId.replace(prefix, "").match(/^R(\d+)C(\d+)$/);
+      if (!m || !item.kinds.length) continue;
+      const r = Number(m[1]);
+      const c = Number(m[2]);
+      if (r > rows || c > cols) continue;
+      const along = this.place.wallLength / 2 - (c - 0.5) * colW;
+      // odd columns low in the zone, even columns high: neighbours never share a line
+      const h = this.place.ground + (r - 1) * rowH + rowH * (c % 2 ? 0.22 : 0.58);
+      const x = this.place.midX + lx * along + ox * BOX_OFFSET;
+      const y = this.place.midY + ly * along + oy * BOX_OFFSET;
+
+      const el = document.createElement("div");
+      el.className = "twin-problem";
+      const inner = document.createElement("div");
+      inner.className = "pin";
+      inner.style.setProperty("--c", PROBLEM_KINDS[item.kinds[0]].color);
+      el.append(inner);
+      for (const kind of item.kinds) {
+        const k = PROBLEM_KINDS[kind];
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.style.setProperty("--c", k.color);
+        chip.innerHTML = problemIconSvg(kind);
+        const word = document.createElement("b");
+        word.textContent = st(k.en, k.ar);
+        chip.append(word);
+        inner.append(chip);
+      }
+      const dot = document.createElement("i");
+      dot.className = "dot";
+      inner.append(dot);
+      const pin = new CSS2DObject(el);
+      pin.position.set(x, h, -y);
+      pin.center.set(0.5, 1);
+      this.problems.add(pin);
+    }
   }
 
   /** Where one zone sits, for a camera that frames it: its centre (on the panel), the facade's out and left vectors
@@ -329,7 +387,8 @@ export class WallOverlay {
     return entry;
   }
 
-  setAttention(items: AttentionItem[]) {
+  /** `labelBelow`: hang the zone labels under the zone (the building page, where problem pins sit on the zones). */
+  setAttention(items: AttentionItem[], opts: { labelBelow?: boolean } = {}) {
     for (const child of [...this.attention.children]) {
       this.attention.remove(child);
       if (child instanceof CSS2DObject) child.element.remove();
@@ -341,6 +400,7 @@ export class WallOverlay {
     const prefix = `${this.buildingId}-${this.wall.id}-`;
     const [ox, oy] = this.place.out;
     const [lx, ly] = this.place.left;
+    const labelled: [number, number][] = [];
     items.forEach((item, idx) => {
       const m = item.zoneId.replace(prefix, "").match(/^R(\d+)C(\d+)$/);
       if (!m) return;
@@ -370,9 +430,13 @@ export class WallOverlay {
       const word = item.reasons[0] && item.reasons[0].length <= 10 ? item.reasons[0] : "";
       el.textContent = word ? `${item.zoneId.replace(prefix, "")} · ${word}` : item.zoneId.replace(prefix, "");
       const label = new CSS2DObject(el);
-      const [x, , z] = pt((a0 + a1) / 2, hi + 0.4);
-      label.position.set(x, hi + 0.4, z);
-      label.center.set(0.5, 1);
+      // a neighbour in the same row already has a label: lift this one so the two do not overlap
+      const lift = labelled.some(([lr, lc]) => lr === r && Math.abs(lc - c) <= 1) ? 1.6 : 0.4;
+      labelled.push([r, c]);
+      const h = opts.labelBelow ? lo - lift + 0.1 : hi + lift;
+      const [x, , z] = pt((a0 + a1) / 2, h);
+      label.position.set(x, h, z);
+      label.center.set(0.5, opts.labelBelow ? 0 : 1);
       this.attention.add(label);
     });
   }

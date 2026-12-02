@@ -50,8 +50,10 @@
 
 <br>
 
-🏛️ **agentX hackathon · Culture and Heritage track**<br>
-<sub>Challenge by the Diriyah Gate Development Authority (DGDA)</sub>
+<img src="https://img.shields.io/badge/🥇_1st_place-AgentX_Hackathon-D4A017?style=for-the-badge" alt="1st place, AgentX Hackathon">
+
+🥇 **1st place at the AgentX Hackathon**<br>
+<sub>Culture and Heritage track · challenge by the Diriyah Gate Development Authority (DGDA)</sub>
 
 <br>
 
@@ -265,10 +267,12 @@ make camera       # camera simulator (needs photos in assets/camera/B01-CAM01/)
 
 ## 👥 Team
 
+🥇 **1st place at the AgentX Hackathon** (Culture and Heritage track), built by a team of five.
+
 <table>
   <tr>
     <td align="center" width="33%" valign="top">
-      <a href="https://github.com/oShuail"><img src="https://github.com/oShuail.png" width="100" alt="Omar"><br><b>Omar Alshuail</b></a><br>
+      <a href="https://github.com/oShuail"><img src="docs/team/omar.png" width="100" alt="Omar"><br><b>Omar Alshuail</b></a><br>
       <sub>🤖 AI · Digital Twin · NLP</sub><br><br>
       <sub>Agents, the twin view, chat. Integration lead</sub>
     </td>
@@ -285,7 +289,7 @@ make camera       # camera simulator (needs photos in assets/camera/B01-CAM01/)
   </tr>
   <tr>
     <td align="center" width="33%" valign="top">
-      <a href="https://github.com/salehalbatti"><img src="https://github.com/salehalbatti.png" width="100" alt="Saleh"><br><b>Saleh Albatti</b></a><br>
+      <a href="https://github.com/salehalbatti"><img src="docs/team/saleh.png" width="100" alt="Saleh"><br><b>Saleh Albatti</b></a><br>
       <sub>📡 IoT · Microcontrollers · iOS</sub><br><br>
       <sub>The brick sensor node, the sensor simulator, the scenario panel, the surveyor app</sub>
     </td>
@@ -330,6 +334,7 @@ Risk uses an adapted ABC method with our own level bands. The architecture docum
 </picture>
 
 <sub><b>حَدَق Hadaq</b> · عين رقمية تكتشف أدق التفاصيل</sub><br>
+<sub>🥇 1st place, AgentX Hackathon</sub><br>
 <sub>Made with ❤️ for Diriyah by Omar, Basma, Abdurhmn, Saleh and Turki</sub>
 
 </div>

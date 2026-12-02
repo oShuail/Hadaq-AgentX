@@ -272,7 +272,7 @@ make camera       # camera simulator (needs photos in assets/camera/B01-CAM01/)
 <table>
   <tr>
     <td align="center" width="33%" valign="top">
-      <a href="https://github.com/oShuail"><img src="https://github.com/oShuail.png" width="100" alt="Omar"><br><b>Omar Alshuail</b></a><br>
+      <a href="https://github.com/oShuail"><img src="docs/team/omar.png" width="100" alt="Omar"><br><b>Omar Alshuail</b></a><br>
       <sub>🤖 AI · Digital Twin · NLP</sub><br><br>
       <sub>Agents, the twin view, chat. Integration lead</sub>
     </td>
@@ -289,7 +289,7 @@ make camera       # camera simulator (needs photos in assets/camera/B01-CAM01/)
   </tr>
   <tr>
     <td align="center" width="33%" valign="top">
-      <a href="https://github.com/salehalbatti"><img src="https://github.com/salehalbatti.png" width="100" alt="Saleh"><br><b>Saleh Albatti</b></a><br>
+      <a href="https://github.com/salehalbatti"><img src="docs/team/saleh.png" width="100" alt="Saleh"><br><b>Saleh Albatti</b></a><br>
       <sub>📡 IoT · Microcontrollers · iOS</sub><br><br>
       <sub>The brick sensor node, the sensor simulator, the scenario panel, the surveyor app</sub>
     </td>

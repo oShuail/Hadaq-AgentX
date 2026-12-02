@@ -50,8 +50,10 @@
 
 <br>
 
-🏛️ **agentX hackathon · Culture and Heritage track**<br>
-<sub>Challenge by the Diriyah Gate Development Authority (DGDA)</sub>
+<img src="https://img.shields.io/badge/🥇_1st_place-AgentX_Hackathon-D4A017?style=for-the-badge" alt="1st place, AgentX Hackathon">
+
+🥇 **1st place at the AgentX Hackathon**<br>
+<sub>Culture and Heritage track · challenge by the Diriyah Gate Development Authority (DGDA)</sub>
 
 <br>
 
@@ -265,6 +267,8 @@ make camera       # camera simulator (needs photos in assets/camera/B01-CAM01/)
 
 ## 👥 Team
 
+🥇 **1st place at the AgentX Hackathon** (Culture and Heritage track), built by a team of five.
+
 <table>
   <tr>
     <td align="center" width="33%" valign="top">
@@ -330,6 +334,7 @@ Risk uses an adapted ABC method with our own level bands. The architecture docum
 </picture>
 
 <sub><b>حَدَق Hadaq</b> · عين رقمية تكتشف أدق التفاصيل</sub><br>
+<sub>🥇 1st place, AgentX Hackathon</sub><br>
 <sub>Made with ❤️ for Diriyah by Omar, Basma, Abdurhmn, Saleh and Turki</sub>
 
 </div>

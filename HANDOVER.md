@@ -161,6 +161,7 @@ After pulling the 3D map change, run `cd apps/web && npm install` once (Cesium w
 - New `README.md` layout: the logo (light and dark versions), live demo and tech badges, the pitch, how it works, features, architecture, the photo-to-work-order sequence, repo map, getting started, team cards, rules, honesty. Same facts as before plus `services/ai`, `apps/ios`, `make ai` and `make simsvc`.
 - `docs/brand/logo.png` (transparent) and `docs/brand/logo-dark-mode.png` (the word in light sand for GitHub dark mode), cut from the team logo.
 - `docs/screenshots/`: the map, the live, agent, approvals and simulation panels, the building page and a phone view, taken from hadaq.vercel.app on 3 Dec (Arabic UI). Retake them when the UI changes.
+- Hadaq won 1st place at the AgentX Hackathon: added to the README header, the team section and the footer.
 - No code changes.
 
 ### 2026-11-30, morning (Omar, with an AI assistant): usable on a phone
